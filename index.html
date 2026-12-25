@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Petit Planet flower breeding</title>
+  <meta name="description" content="Every flower you can crossbreed in Petit Planet, the two parents each hybrid needs, and its rarity.">
+  <meta name="theme-color" content="#EDF4EA">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="wrap intro">
+    <h1>Petit Planet flower breeding</h1>
+    <p>Every flower you can crossbreed, the two parents each hybrid needs, and its rarity.</p>
+  </header>
+
+  <noscript><p class="wrap">This chart needs JavaScript. Turn it on to see the flower recipes.</p></noscript>
+
+  <div id="sentinel"></div>
+  <div class="toolbar" id="toolbar">
+    <div class="wrap toolbar-inner">
+      <input type="search" id="search" aria-label="Search a flower or color" placeholder="Search a flower or color" autocomplete="off" spellcheck="false">
+      <div class="filters" id="filters" role="group" aria-label="Filter by rarity"></div>
+      <p class="result" id="result" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <div id="chart"></div>
+    <div class="empty" id="empty" hidden>
+      <p>No hybrids match.</p>
+      <button type="button" id="clear">Clear filters</button>
+    </div>
+
+    <section class="tips">
+      <h2>Growing tips</h2>
+      <ul>
+        <li>Both parents must be the same type of flower.</li>
+        <li>Leave an empty tile beside the pair and water daily.</li>
+        <li>Rare colors reportedly turn back to a common one after about 5 to 7 harvests.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>Recipes and rarity come from player guides for version 1.0.0:
+      <a href="https://game-m.ru/guides/petit-planet-flower-breeding-guide/">Game-M</a>,
+      <a href="https://mumu-petitplanet.com/en/planting/flowers/f5854/">MuMu</a> (for Petunia) and
+      <a href="https://petitplanet.tools/flower-breeding">Petit Planet Tools</a>.</p>
+    <p>Flower drawings are illustrations, not game art. This is an unofficial fan page.</p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/blossoms.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
