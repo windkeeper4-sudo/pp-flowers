@@ -130,7 +130,7 @@
     emptyText.textContent = matched ? 'You have all of these.' : 'No hybrids match.';
     var owned = flowerIds.filter(function (id) { return have[id]; }).length;
     var message = total + ' ' + (state.rarity ? state.rarity + ' ' : '') + (total === 1 ? 'hybrid' : 'hybrids') +
-      '. You have ' + owned + ' of ' + flowerIds.length + ' flowers.';
+      ', you have ' + owned + ' of ' + flowerIds.length;
     if (result.textContent !== message) result.textContent = message;
 
     filters.querySelectorAll('button').forEach(function (b) {
