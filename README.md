@@ -6,6 +6,8 @@ A fan-made chart of every crossbreedable flower in Petit Planet: the two parents
 
 Open `index.html` in a browser. There is no build step. For GitHub Pages, serve the repository root.
 
+You can check off the flowers you have and hide the hybrids you already own. Your marks are saved in this browser only.
+
 ## Edit the data
 
 All recipes are in `js/data.js`. Each species has a name, its starter colors and a list of hybrids:

@@ -13,6 +13,7 @@
   <header class="wrap intro">
     <h1>Petit Planet flower breeding</h1>
     <p>Every flower you can crossbreed, the two parents each hybrid needs, and its rarity.</p>
+    <p>Check the flowers you have. Your marks are saved in this browser.</p>
   </header>
 
   <noscript><p class="wrap">This chart needs JavaScript. Turn it on to see the flower recipes.</p></noscript>
@@ -22,14 +23,16 @@
     <div class="wrap toolbar-inner">
       <input type="search" id="search" aria-label="Search a flower or color" placeholder="Search a flower or color" autocomplete="off" spellcheck="false">
       <div class="filters" id="filters" role="group" aria-label="Filter by rarity"></div>
+      <button type="button" class="hide-owned" id="hide-owned" aria-pressed="false">Hide ones I have</button>
       <p class="result" id="result" aria-live="polite"></p>
+      <p class="unsaved" id="unsaved" role="status" hidden>This browser isn't saving your marks.</p>
     </div>
   </div>
 
   <main class="wrap">
     <div id="chart"></div>
     <div class="empty" id="empty" hidden>
-      <p>No hybrids match.</p>
+      <p id="empty-text">No hybrids match.</p>
       <button type="button" id="clear">Clear filters</button>
     </div>
 
