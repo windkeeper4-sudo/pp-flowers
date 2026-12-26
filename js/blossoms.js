@@ -44,7 +44,7 @@
     'Dusty': ['#B9A3AC', '#816A76', '#EBD3A0'],
     'Frostwhite': ['#F4FCFF', '#7FB2CC', '#8FCBEA', '#BFE6F8']
   };
-  var GREEN = '#4E8A3A', LEAF = '#77AE4C';
+  var GREEN = '#4E8A3A', LEAF = '#77AE4C', HALO = '#FFFAF3';
 
   function path(d, fill, stroke, width, extra) {
     return '<path d="' + d + '" fill="' + fill + '"' +
@@ -223,6 +223,11 @@
     // Two-hue colours use the fourth entry for inner petals; others reuse the petal tone.
     var inner = c[3] || c[0];
     var body = draw[species] ? draw[species](c[0], c[1], c[2], inner) : dot(32, 32, 24, c[0], c[1], 2);
-    return '<svg class="blossom" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' + body + '</svg>';
+    // A pale copy underneath, stroked wider, keeps the flower clear of a disc in a similar colour.
+    var halo = body
+      .replace(/ stroke(-width|-linejoin|-linecap)?="[^"]*"/g, '')
+      .replace(/fill="(?!none)[^"]*"/g, 'fill="' + HALO + '"')
+      .replace(/<(path|circle|ellipse) /g, '<$1 stroke="' + HALO + '" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" ');
+    return '<svg class="blossom" viewBox="-3 -3 70 70" aria-hidden="true" focusable="false">' + halo + body + '</svg>';
   };
 })();

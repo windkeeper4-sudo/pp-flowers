@@ -3,56 +3,87 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Petit Planet flower breeding</title>
-  <meta name="description" content="Every flower you can crossbreed in Petit Planet, the two parents each hybrid needs, and its rarity.">
-  <meta name="theme-color" content="#EDF4EA">
+  <title>Petit Planet flower crossbreeding chart</title>
+  <meta name="description" content="All 14 Petit Planet flowers, every hybrid, the two parents it needs and its rarity, with a checklist of the flowers you have.">
+  <meta name="theme-color" content="#FCF0E6">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <header class="wrap intro">
-    <h1>Petit Planet flower breeding</h1>
-    <p>Every flower you can crossbreed, the two parents each hybrid needs, and its rarity.</p>
-    <p>Check the flowers you have. Your marks are saved in this browser.</p>
-  </header>
+  <div class="sheet">
+    <header class="intro">
+      <h1><span class="game">Petit Planet</span> <span class="what">Flower crossbreeding chart</span></h1>
+      <p>All 14 flowers, every hybrid and its rarity</p>
+      <nav class="views" aria-label="Views">
+        <a href="#breeding" data-view="breeding" aria-current="page">Breeding chart</a>
+        <a href="#checklist" data-view="checklist">My checklist</a>
+      </nav>
+    </header>
 
-  <noscript><p class="wrap">This chart needs JavaScript. Turn it on to see the flower recipes.</p></noscript>
+    <noscript><p class="noscript">This chart needs JavaScript. Turn it on to see the flower recipes.</p></noscript>
 
-  <div id="sentinel"></div>
-  <div class="toolbar" id="toolbar">
-    <div class="wrap toolbar-inner">
-      <input type="search" id="search" aria-label="Search a flower or color" placeholder="Flower or color" autocomplete="off" spellcheck="false">
-      <div class="filters" id="filters" role="group" aria-label="Filter by rarity"></div>
-      <button type="button" class="hide-owned" id="hide-owned" aria-pressed="false">Hide ones I have</button>
-      <p class="result" id="result" aria-live="polite"></p>
-      <p class="unsaved" id="unsaved" role="status" hidden>This browser isn't saving your marks.</p>
-    </div>
+    <main>
+      <section id="view-breeding" aria-label="Breeding chart" hidden>
+        <div class="toolbar">
+          <input type="search" id="search" aria-label="Search a flower or color" placeholder="Flower or color" autocomplete="off" spellcheck="false">
+          <div class="filters" id="filters" role="group" aria-label="Filter by rarity"></div>
+          <p class="result" id="result" aria-live="polite"></p>
+        </div>
+
+        <div class="chart" id="chart">
+          <section class="group basic" aria-labelledby="h-basic">
+            <h2 id="h-basic">Basic flowers</h2>
+            <ul class="rows" id="rows-basic"></ul>
+          </section>
+          <section class="group advanced" aria-labelledby="h-advanced">
+            <h2 id="h-advanced">Advanced flowers</h2>
+            <ul class="rows" id="rows-advanced"></ul>
+          </section>
+          <div class="empty" id="empty" hidden>
+            <p>No hybrids match.</p>
+            <button type="button" id="clear">Clear filters</button>
+          </div>
+          <aside class="legend" aria-label="Legend and growing tips">
+            <ul class="key">
+              <li><span class="swatch starter"></span>Grey is a starter color</li>
+              <li><span class="swatch blue"></span>Blue</li>
+              <li><span class="swatch purple"></span>Purple</li>
+              <li><span class="swatch gold"></span>Gold</li>
+            </ul>
+            <p>Harvests before a color reverts: blue 7, purple 6, gold 5 (unofficial)</p>
+            <h3>Unconfirmed recipes</h3>
+            <ul class="notes" id="notes"></ul>
+            <h3>Growing tips</h3>
+            <ul>
+              <li>Both parents must be the same type of flower.</li>
+              <li>Leave an empty tile beside the pair and water daily.</li>
+            </ul>
+          </aside>
+        </div>
+      </section>
+
+      <section id="view-checklist" aria-label="My checklist" hidden>
+        <div class="progress-head">
+          <p class="count" id="count" aria-live="polite"></p>
+          <div class="bar" aria-hidden="true"><div id="bar"></div></div>
+          <button type="button" id="only-missing" aria-pressed="false">Show only missing</button>
+          <p class="saved" id="saved">Your marks are saved in this browser.</p>
+          <p class="unsaved" id="unsaved" role="status" hidden>This browser isn't saving your marks.</p>
+        </div>
+        <p class="all-done" id="all-done" role="status" hidden>You have every flower.</p>
+        <div class="cards" id="cards"></div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Recipes and rarity come from player guides for version 1.0.0:
+        <a href="https://game-m.ru/guides/petit-planet-flower-breeding-guide/">Game-M</a>,
+        <a href="https://mumu-petitplanet.com/en/planting/flowers/f5854/">MuMu</a> (for Petunia) and
+        <a href="https://petitplanet.tools/flower-breeding">Petit Planet Tools</a>.</p>
+      <p>Flower drawings are illustrations, not game art. This is an unofficial fan page.</p>
+      <p>Layout inspired by u/Clean_Definition5158's cheat sheet on Reddit.</p>
+    </footer>
   </div>
-
-  <main class="wrap">
-    <div id="chart"></div>
-    <div class="empty" id="empty" hidden>
-      <p id="empty-text">No hybrids match.</p>
-      <button type="button" id="clear">Clear filters</button>
-    </div>
-
-    <section class="tips">
-      <h2>Growing tips</h2>
-      <ul>
-        <li>Both parents must be the same type of flower.</li>
-        <li>Leave an empty tile beside the pair and water daily.</li>
-        <li>Rare colors reportedly turn back to a common one after about 5 to 7 harvests.</li>
-      </ul>
-    </section>
-  </main>
-
-  <footer class="wrap">
-    <p>Recipes and rarity come from player guides for version 1.0.0:
-      <a href="https://game-m.ru/guides/petit-planet-flower-breeding-guide/">Game-M</a>,
-      <a href="https://mumu-petitplanet.com/en/planting/flowers/f5854/">MuMu</a> (for Petunia) and
-      <a href="https://petitplanet.tools/flower-breeding">Petit Planet Tools</a>.</p>
-    <p>Flower drawings are illustrations, not game art. This is an unofficial fan page.</p>
-  </footer>
 
   <script src="js/data.js"></script>
   <script src="js/blossoms.js"></script>
