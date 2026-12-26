@@ -8,7 +8,7 @@ Open `index.html` in a browser. There is no build step. For GitHub Pages, serve 
 
 The page has two views:
 
-- **Breeding chart** (`#breeding`): basic and advanced flowers, one card per flower, with search and a rarity filter (`?q=` and `?rarity=`).
+- **Breeding chart** (`#breeding`): basic and advanced flowers, one card per flower, with search and a rarity filter (`?q=` and `?rarity=`). Flowers you have marked get a check badge, and recipes whose parents you have but whose result you don't are outlined and labelled "Ready".
 - **My checklist** (`#checklist`): mark the flowers you have, show only the missing ones, and see which hybrids are ready to breed. Your marks are saved in this browser only.
 
 ## Edit the data

@@ -56,13 +56,14 @@
     var text = solid(a) + (a === b ? ' ×\u00a02' : '\u00a0× ' + solid(b));
     return '<li class="' + cls + '">' +
       '<span class="sr-only">' + r.color + ', ' + r.rarity + ', from ' + (a === b ? 'two ' + a : a + ' and ' + b) +
-        (r.note ? ', unconfirmed' : '') + '</span>' +
+        (r.note ? ', unconfirmed' : '') + '<span class="mine"></span></span>' +
       '<span class="viz" aria-hidden="true">' +
         '<span class="parents"><span class="pair">' + disc(sp, a, rarityOf(sp, a)) + '<span class="times">×</span>' +
           disc(sp, b, rarityOf(sp, b)) + '</span><span class="from">' + text + '</span></span>' +
         ARROW +
         '<span class="result-flower">' + disc(sp, r.color, r.rarity, ' big') +
           '<span class="about"><b>' + r.color + '</b><span class="word ' + r.rarity + '">' + LABEL[r.rarity] + '</span>' +
+          '<span class="ready-word" hidden>Ready</span>' +
           (r.note ? '<span class="unconfirmed">Unconfirmed</span>' : '') + '</span></span>' +
       '</span></li>';
   }
@@ -75,7 +76,17 @@
       recipes.map(function (r, i) { return recipeHtml(sp, r, i, recipes); }).join('') + '</ol>';
     $('rows-' + sp.group).appendChild(li);
     var items = li.querySelectorAll('.recipe');
-    rows.push({ el: li, data: sp, recipes: recipes.map(function (r, i) { return { el: items[i], r: r }; }) });
+    rows.push({ el: li, data: sp, recipes: recipes.map(function (r, i) {
+      var el = items[i];
+      return {
+        el: el,
+        r: r,
+        discs: el.querySelectorAll('.disc'), // parent, parent, result
+        colors: r.parents.concat(r.color),
+        mine: el.querySelector('.mine'),
+        word: el.querySelector('.ready-word')
+      };
+    }) });
   }
 
   function buildNotes() {
@@ -177,6 +188,33 @@
     saveUrl();
   }
 
+  // Ready to breed: both parents are owned and the result isn't.
+  function canBreed(resultId, parentIds) {
+    return !have[resultId] && parentIds.every(function (id) { return have[id]; });
+  }
+
+  // Shows the saved marks on the breeding chart. Display only.
+  function renderChartMarks() {
+    rows.forEach(function (row) {
+      row.recipes.forEach(function (item) {
+        var ids = item.colors.map(function (c) { return rowId(row.data.name, c); });
+        ids.forEach(function (id, i) { item.discs[i].classList.toggle('own', !!have[id]); });
+        var ready = canBreed(ids[2], ids.slice(0, 2));
+        item.el.classList.toggle('can-breed', ready);
+        item.word.hidden = !ready;
+
+        var mine = item.colors.filter(function (c, i) {
+          return have[ids[i]] && item.colors.indexOf(c) === i;
+        });
+        // The result is read first when it is one of them.
+        if (have[ids[2]]) mine.unshift(mine.pop());
+        var names = mine.length > 1 ? mine.slice(0, -1).join(', ') + ' and ' + mine[mine.length - 1] : mine[0];
+        var text = ready ? '. Ready to breed.' : mine.length ? '. You have ' + names + '.' : '';
+        if (item.mine.textContent !== text) item.mine.textContent = text;
+      });
+    });
+  }
+
   function renderMarks() {
     var owned = 0;
     cards.forEach(function (card) {
@@ -188,9 +226,7 @@
         t.el.hidden = state.hide && got;
         if (!t.el.hidden) shown++;
         if (t.ready) {
-          var ready = !got && t.pairs.some(function (pair) {
-            return pair.every(function (id) { return have[id]; });
-          });
+          var ready = t.pairs.some(function (pair) { return canBreed(t.id, pair); });
           var text = ready ? 'Ready to breed' : '';
           if (t.ready.textContent !== text) t.ready.textContent = text;
         }
@@ -203,6 +239,8 @@
     if ($('count').textContent !== message) $('count').textContent = message;
     $('bar').style.width = (owned / tiles.length * 100) + '%';
     $('all-done').hidden = owned < tiles.length;
+    document.querySelectorAll('.key .marked').forEach(function (li) { li.hidden = !owned; });
+    renderChartMarks();
     onlyMissing.setAttribute('aria-pressed', String(state.hide));
   }
 
