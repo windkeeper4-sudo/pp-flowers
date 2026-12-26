@@ -13,7 +13,7 @@
   <div class="sheet">
     <header class="intro">
       <h1><span class="game">Petit Planet</span> <span class="what">Flower crossbreeding chart</span></h1>
-      <p>All 14 flowers, every hybrid and its rarity</p>
+      <p>14 flowers, 51 hybrids and their rarity</p>
       <nav class="views" aria-label="Views">
         <a href="#breeding" data-view="breeding" aria-current="page">Breeding chart</a>
         <a href="#checklist" data-view="checklist">My checklist</a>
@@ -27,8 +27,17 @@
         <div class="toolbar">
           <input type="search" id="search" aria-label="Search a flower or color" placeholder="Flower or color" autocomplete="off" spellcheck="false">
           <div class="filters" id="filters" role="group" aria-label="Filter by rarity"></div>
-          <p class="result" id="result" aria-live="polite"></p>
+          <p class="result sr-only" id="result" aria-live="polite"></p>
         </div>
+
+        <p class="unsaved" role="status" hidden>This browser isn't saving your marks.</p>
+
+        <section class="now" id="now" aria-label="Breeding now">
+          <p class="now-empty" id="now-empty" tabindex="-1">Nothing breeding yet. Select any pair on the chart to add it.</p>
+          <h2 id="h-now" tabindex="-1" hidden>Breeding now <span id="now-count"></span></h2>
+          <ul id="now-list" hidden></ul>
+        </section>
+        <p class="sr-only" id="announce" role="status"></p>
 
         <div class="chart" id="chart">
           <section class="group basic" aria-labelledby="h-basic">
@@ -44,22 +53,27 @@
             <button type="button" id="clear">Clear filters</button>
           </div>
           <aside class="legend" aria-label="Legend and growing tips">
-            <ul class="key">
-              <li><span class="swatch starter"></span>Grey is a starter color</li>
-              <li><span class="swatch blue"></span>Blue</li>
-              <li><span class="swatch purple"></span>Purple</li>
-              <li><span class="swatch gold"></span>Gold</li>
-              <li class="marked" hidden><span class="have-key"></span>You have it</li>
-              <li class="marked" hidden><span class="ready-key"></span>Ready to breed</li>
-            </ul>
-            <p>Harvests before a color reverts: blue 7, purple 6, gold 5 (unofficial)</p>
-            <h3>Unconfirmed recipes</h3>
-            <ul class="notes" id="notes"></ul>
-            <h3>Growing tips</h3>
-            <ul>
-              <li>Both parents must be the same type of flower.</li>
-              <li>Leave an empty tile beside the pair and water daily.</li>
-            </ul>
+            <div>
+              <ul class="key">
+                <li><span class="swatch starter"></span>Grey is a starter color</li>
+                <li><span class="swatch blue"></span>Blue</li>
+                <li><span class="swatch purple"></span>Purple</li>
+                <li><span class="swatch gold"></span>Gold</li>
+                <li class="marked" hidden><span class="have-key"></span>You have it</li>
+                <li class="marked" hidden><span class="ready-key"></span>Ready to breed</li>
+                <li class="bred" hidden><span class="breeding-key"></span>Breeding now</li>
+              </ul>
+              <p>Harvests before a color reverts: blue 7, purple 6, gold 5 (unofficial)</p>
+            </div>
+            <div>
+              <h3>Unconfirmed recipes</h3>
+              <ul class="notes" id="notes"></ul>
+              <h3>Growing tips</h3>
+              <ul>
+                <li>Both parents must be the same type of flower.</li>
+                <li>Leave an empty tile beside the pair and water daily.</li>
+              </ul>
+            </div>
           </aside>
         </div>
       </section>
@@ -70,7 +84,7 @@
           <div class="bar" aria-hidden="true"><div id="bar"></div></div>
           <button type="button" id="only-missing" aria-pressed="false">Show only missing</button>
           <p class="saved" id="saved">Your marks are saved in this browser.</p>
-          <p class="unsaved" id="unsaved" role="status" hidden>This browser isn't saving your marks.</p>
+          <p class="unsaved" role="status" hidden>This browser isn't saving your marks.</p>
         </div>
         <p class="all-done" id="all-done" role="status" hidden>You have every flower.</p>
         <div class="cards" id="cards"></div>
@@ -78,7 +92,7 @@
     </main>
 
     <footer>
-      <p>Recipes and rarity come from player guides for version 1.0.0:
+      <p>Recipes and rarity come from player guides for version&nbsp;1.0.0:
         <a href="https://game-m.ru/guides/petit-planet-flower-breeding-guide/">Game-M</a>,
         <a href="https://mumu-petitplanet.com/en/planting/flowers/f5854/">MuMu</a> (for Petunia) and
         <a href="https://petitplanet.tools/flower-breeding">Petit Planet Tools</a>.</p>

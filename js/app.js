@@ -5,22 +5,32 @@
   var TITLES = { breeding: 'Breeding chart', checklist: 'My checklist' };
   var HAVE_KEY = 'pp-flowers-have';
   var HIDE_KEY = 'pp-flowers-hide';
+  var BREED_KEY = 'pp-flowers-breeding';
   var ARROW = '<svg class="arrow" viewBox="0 0 20 16" focusable="false"><path d="M2 8h15M11 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   var state = { q: '', rarity: '', hide: false };
   var rows = [];  // breeding chart, one per species
   var tiles = []; // checklist, one per starter or hybrid
   var cards = []; // checklist, one per species
-  var have = Object.create(null); // id -> true; may hold ids this version doesn't know
-  var saveFailed = false;
+  // Saved marks, key -> { id: true }. May hold ids this version doesn't know.
+  var marks = {};
+  marks[HAVE_KEY] = Object.create(null);
+  marks[BREED_KEY] = Object.create(null);
+  var failed = {};  // key -> true while its last write failed
+  var recipeById = Object.create(null); // breeding recipe id -> what the panel shows
+  var panelItems = Object.create(null); // breeding recipe id -> its <li> in the panel
   var view = '';
 
   function $(id) { return document.getElementById(id); }
   var search = $('search'), filters = $('filters'), result = $('result'), empty = $('empty');
   var checklist = $('view-checklist'), onlyMissing = $('only-missing');
+  var panel = $('now'), nowList = $('now-list'), nowTitle = $('h-now'), nowEmpty = $('now-empty');
 
   function slug(text) { return text.toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
   function rowId(sp, color) { return slug(sp) + '--' + slug(color); }
+  // Parents are sorted so that reordering them in data.js keeps saved marks.
+  function recipeId(sp, r) { return rowId(sp, r.color) + '--' + r.parents.map(slug).sort().join('--'); }
+  function fromText(parents) { return parents[0] === parents[1] ? 'two ' + parents[0] : parents[0] + ' and ' + parents[1]; }
 
   function rarityOf(sp, color) {
     var found = sp.hybrids.filter(function (h) { return h[0] === color; })[0];
@@ -53,9 +63,9 @@
     var cls = 'recipe tier-' + tier +
       (!list[i - 1] || list[i - 1].rarity !== tier ? ' first' : '') +
       (!list[i + 1] || list[i + 1].rarity !== tier ? ' last' : '');
-    var text = solid(a) + (a === b ? ' ×\u00a02' : '\u00a0× ' + solid(b));
+    var text = solid(a) + (a === b ? '\u00a0×\u00a02' : '\u00a0× ' + solid(b));
     return '<li class="' + cls + '">' +
-      '<span class="sr-only">' + r.color + ', ' + r.rarity + ', from ' + (a === b ? 'two ' + a : a + ' and ' + b) +
+      '<span class="sr-only">' + r.color + ', ' + r.rarity + ', from ' + fromText(r.parents) +
         (r.note ? ', unconfirmed' : '') + '<span class="mine"></span></span>' +
       '<span class="viz" aria-hidden="true">' +
         '<span class="parents"><span class="pair">' + disc(sp, a, rarityOf(sp, a)) + '<span class="times">×</span>' +
@@ -65,7 +75,9 @@
           '<span class="about"><b>' + r.color + '</b><span class="word ' + r.rarity + '">' + LABEL[r.rarity] + '</span>' +
           '<span class="ready-word" hidden>Ready</span>' +
           (r.note ? '<span class="unconfirmed">Unconfirmed</span>' : '') + '</span></span>' +
-      '</span></li>';
+      '</span>' +
+      '<button type="button" class="pick" data-id="' + recipeId(sp.name, r) + '" aria-pressed="false" aria-label="Breeding ' +
+        r.color + ' ' + sp.name + ' from ' + fromText(r.parents) + '"></button></li>';
   }
 
   function buildChartRow(sp) {
@@ -78,8 +90,12 @@
     var items = li.querySelectorAll('.recipe');
     rows.push({ el: li, data: sp, recipes: recipes.map(function (r, i) {
       var el = items[i];
+      var id = recipeId(sp.name, r);
+      recipeById[id] = { sp: sp, r: r, resultId: rowId(sp.name, r.color) };
       return {
         el: el,
+        id: id,
+        pick: el.querySelector('.pick'),
         r: r,
         discs: el.querySelectorAll('.disc'), // parent, parent, result
         colors: r.parents.concat(r.color),
@@ -118,9 +134,9 @@
           '<input type="checkbox" data-id="' + id + '" autocomplete="off" aria-label="' + f.color + ' ' + sp.name +
             '" aria-describedby="r-' + id + ' b-' + id + '">' +
           disc(sp, f.color, f.rarity) + '<b>' + f.color + '</b>' +
-          '<span class="word ' + f.rarity + '" id="r-' + id + '">' + (LABEL[f.rarity] || 'Starter') + '</span>' +
+          '<span class="meta"><span class="word ' + f.rarity + '" id="r-' + id + '">' + (LABEL[f.rarity] || 'Starter') + '</span>' +
           (f.rarity === 'starter' ? '<span id="b-' + id + '"></span>' : '<span class="ready" id="b-' + id + '"></span>') +
-        '</label></li>';
+        '</span></label></li>';
       }).join('') + '</ul>';
     $('cards').appendChild(section);
 
@@ -134,7 +150,9 @@
         // One [parent id, parent id] pair per recipe that makes this flower.
         pairs: recipes.filter(function (r) { return r.color === f.color; }).map(function (r) {
           return r.parents.map(function (p) { return rowId(sp.name, p); });
-        })
+        }),
+        recipeIds: recipes.filter(function (r) { return r.color === f.color; })
+          .map(function (r) { return recipeId(sp.name, r); })
       };
     });
     tiles = tiles.concat(own);
@@ -182,6 +200,8 @@
     empty.hidden = total > 0;
     var message = total + ' ' + (state.rarity ? state.rarity + ' ' : '') + (total === 1 ? 'hybrid' : 'hybrids');
     if (result.textContent !== message) result.textContent = message;
+    // Shown only when it says something the filter buttons don't.
+    result.classList.toggle('sr-only', !q && !state.rarity);
     filters.querySelectorAll('button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.rarity === state.rarity));
     });
@@ -190,18 +210,24 @@
 
   // Ready to breed: both parents are owned and the result isn't.
   function canBreed(resultId, parentIds) {
+    var have = marks[HAVE_KEY];
     return !have[resultId] && parentIds.every(function (id) { return have[id]; });
   }
 
   // Shows the saved marks on the breeding chart. Display only.
   function renderChartMarks() {
+    var have = marks[HAVE_KEY];
     rows.forEach(function (row) {
       row.recipes.forEach(function (item) {
         var ids = item.colors.map(function (c) { return rowId(row.data.name, c); });
         ids.forEach(function (id, i) { item.discs[i].classList.toggle('own', !!have[id]); });
         var ready = canBreed(ids[2], ids.slice(0, 2));
+        var breeding = !!marks[BREED_KEY][item.id];
         item.el.classList.toggle('can-breed', ready);
-        item.word.hidden = !ready;
+        item.el.classList.toggle('breeding', breeding);
+        item.pick.setAttribute('aria-pressed', String(breeding));
+        item.word.hidden = !ready && !breeding;
+        item.word.textContent = breeding ? 'Breeding' : 'Ready';
 
         var mine = item.colors.filter(function (c, i) {
           return have[ids[i]] && item.colors.indexOf(c) === i;
@@ -209,13 +235,52 @@
         // The result is read first when it is one of them.
         if (have[ids[2]]) mine.unshift(mine.pop());
         var names = mine.length > 1 ? mine.slice(0, -1).join(', ') + ' and ' + mine[mine.length - 1] : mine[0];
-        var text = ready ? '. Ready to breed.' : mine.length ? '. You have ' + names + '.' : '';
+        var owns = mine.length ? ' You have ' + names + '.' : '';
+        var text = breeding ? '. Breeding now.' + owns : ready ? '. Ready to breed.' : owns ? '.' + owns : '';
         if (item.mine.textContent !== text) item.mine.textContent = text;
       });
     });
   }
 
+  function panelItem(id) {
+    if (panelItems[id]) return panelItems[id];
+    var info = recipeById[id], sp = info.sp, r = info.r;
+    var a = r.parents[0], b = r.parents[1];
+    var name = r.color + ' ' + sp.name;
+    var spoken = name + ', from ' + fromText(r.parents);
+    var li = document.createElement('li');
+    li.dataset.id = id;
+    li.innerHTML = '<span class="trio" aria-hidden="true">' + disc(sp, a, rarityOf(sp, a)) + '<span class="times">×</span>' +
+        disc(sp, b, rarityOf(sp, b)) + ARROW + disc(sp, r.color, r.rarity) + '</span>' +
+      '<span class="what-pair"><b>' + name + '</b><span>' + solid(a) + '\u00a0× ' + solid(b) + '</span></span>' +
+      '<span class="acts">' +
+        '<button type="button" class="got" aria-label="Got it: ' + spoken + '">Got it</button>' +
+        '<button type="button" class="drop" aria-label="Remove: ' + spoken + '"><span>Remove</span>' +
+          '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></span>';
+    panelItems[id] = li;
+    return li;
+  }
+
+  // Lists the marked pairs, oldest first. Items already in place aren't moved, so they keep focus.
+  function renderPanel() {
+    var ids = Object.keys(marks[BREED_KEY]).filter(function (id) { return recipeById[id]; });
+    var hadFocus = panel.contains(document.activeElement);
+    Array.prototype.slice.call(nowList.children).forEach(function (li) {
+      if (ids.indexOf(li.dataset.id) === -1) nowList.removeChild(li);
+    });
+    ids.forEach(function (id, i) {
+      var li = panelItem(id);
+      if (nowList.children[i] !== li) nowList.insertBefore(li, nowList.children[i] || null);
+    });
+    nowEmpty.hidden = ids.length > 0;
+    nowTitle.hidden = nowList.hidden = !ids.length;
+    $('now-count').textContent = ids.length;
+    document.querySelector('.key .bred').hidden = !ids.length;
+    if (hadFocus && !panel.contains(document.activeElement)) (ids.length ? nowTitle : nowEmpty).focus();
+  }
+
   function renderMarks() {
+    var have = marks[HAVE_KEY];
     var owned = 0;
     cards.forEach(function (card) {
       var mine = 0, shown = 0;
@@ -226,8 +291,10 @@
         t.el.hidden = state.hide && got;
         if (!t.el.hidden) shown++;
         if (t.ready) {
+          var breeding = !got && t.recipeIds.some(function (id) { return marks[BREED_KEY][id]; });
           var ready = t.pairs.some(function (pair) { return canBreed(t.id, pair); });
-          var text = ready ? 'Ready to breed' : '';
+          var text = breeding ? 'Breeding' : ready ? 'Ready' : '';
+          t.ready.classList.toggle('bred', breeding);
           if (t.ready.textContent !== text) t.ready.textContent = text;
         }
       });
@@ -241,13 +308,14 @@
     $('all-done').hidden = owned < tiles.length;
     document.querySelectorAll('.key .marked').forEach(function (li) { li.hidden = !owned; });
     renderChartMarks();
+    renderPanel();
     onlyMissing.setAttribute('aria-pressed', String(state.hide));
   }
 
   // null means storage can't be read; bad data counts as no marks.
-  function readHave() {
+  function readSet(key) {
     var raw;
-    try { raw = window.localStorage.getItem(HAVE_KEY); } catch (e) { return null; }
+    try { raw = window.localStorage.getItem(key); } catch (e) { return null; }
     var set = Object.create(null);
     try {
       var list = JSON.parse(raw);
@@ -258,32 +326,63 @@
     return set;
   }
 
+  // Takes what is stored now, unless saving that key has been failing, in which
+  // case only memory is up to date.
+  function reload(key) {
+    if (!failed[key]) marks[key] = readSet(key) || marks[key];
+  }
+
   function readHide(fallback) {
     try { return window.localStorage.getItem(HIDE_KEY) === '1'; } catch (e) { return fallback; }
   }
 
-  function showSaveState(failed) {
-    $('unsaved').hidden = !failed;
-    $('saved').hidden = failed;
+  function showSaveState(unsaved) {
+    document.querySelectorAll('.unsaved').forEach(function (p) { p.hidden = !unsaved; });
+    $('saved').hidden = unsaved;
   }
 
   function store(key, value) {
     try {
       window.localStorage.setItem(key, value);
-      saveFailed = false;
+      delete failed[key];
     } catch (e) {
-      saveFailed = true;
+      failed[key] = true;
     }
-    showSaveState(saveFailed);
+    showSaveState(Object.keys(failed).length > 0);
   }
 
-  function setHave(id, owned) {
-    // Start from what is stored now so another tab's marks survive, unless saving
-    // has been failing, in which case only memory is up to date.
-    if (!saveFailed) have = readHave() || have;
-    if (owned) have[id] = true;
-    else delete have[id];
-    store(HAVE_KEY, JSON.stringify(Object.keys(have)));
+  function setMark(key, id, on) {
+    reload(key); // so another tab's marks survive
+    if (on) marks[key][id] = true;
+    else delete marks[key][id];
+    store(key, JSON.stringify(Object.keys(marks[key])));
+  }
+
+  // Runs a redraw that may resize the panel, scrolling so that el stays put on screen.
+  function keepStill(el, redraw) {
+    var before = el.getBoundingClientRect().top;
+    redraw();
+    var moved = el.getBoundingClientRect().top - before;
+    if (moved) window.scrollBy(0, moved);
+  }
+
+  function announce(message) { $('announce').textContent = message; }
+
+  function flowerName(info) { return info.r.color + ' ' + info.sp.name; }
+
+  // "Got it" and "Remove" in the panel: focus goes to the same button on the next pair.
+  function leavePanel(button) {
+    var li = button.closest('li');
+    var id = li.dataset.id, info = recipeById[id];
+    var next = li.nextElementSibling;
+    var got = button.className === 'got';
+    if (got) setMark(HAVE_KEY, info.resultId, true);
+    setMark(BREED_KEY, id, false);
+    renderMarks();
+    var target = next && next.isConnected ? next.querySelector('.' + button.className)
+      : nowList.children.length ? nowTitle : nowEmpty;
+    target.focus();
+    announce(flowerName(info) + (got ? ' marked as yours and removed from Breeding now.' : ' removed from Breeding now.'));
   }
 
   function isShown(el) { return !el.closest('[hidden]'); }
@@ -301,10 +400,14 @@
   }
 
   function refresh() {
-    if (saveFailed) return;
-    have = readHave() || have;
-    state.hide = readHide(state.hide);
-    renderKeepingFocus(document.activeElement);
+    reload(HAVE_KEY);
+    reload(BREED_KEY);
+    if (!failed[HIDE_KEY]) state.hide = readHide(state.hide);
+    var redraw = function () { renderKeepingFocus(document.activeElement); };
+    var chart = $('chart');
+    // Someone reading further down the chart shouldn't see it move.
+    if (view === 'breeding' && chart.getBoundingClientRect().top < 0) keepStill(chart, redraw);
+    else redraw();
   }
 
   function saveUrl() {
@@ -345,7 +448,8 @@
   buildNotes();
   buildFilters();
   readUrl();
-  have = readHave() || have;
+  reload(HAVE_KEY);
+  reload(BREED_KEY);
   state.hide = readHide(false);
   try { window.localStorage.setItem(HAVE_KEY + '-test', '1'); window.localStorage.removeItem(HAVE_KEY + '-test'); }
   catch (e) { showSaveState(true); }
@@ -373,8 +477,23 @@
   checklist.addEventListener('change', function (event) {
     var box = event.target;
     if (box.type !== 'checkbox') return;
-    setHave(box.dataset.id, box.checked);
+    setMark(HAVE_KEY, box.dataset.id, box.checked);
     renderKeepingFocus(box);
+  });
+  $('chart').addEventListener('click', function (event) {
+    var pick = event.target.closest('.pick');
+    if (!pick) return;
+    var id = pick.dataset.id;
+    var on = pick.getAttribute('aria-pressed') !== 'true';
+    keepStill(pick, function () {
+      setMark(BREED_KEY, id, on);
+      renderMarks();
+    });
+    announce(flowerName(recipeById[id]) + (on ? ' added to' : ' removed from') + ' Breeding now.');
+  });
+  panel.addEventListener('click', function (event) {
+    var button = event.target.closest('button');
+    if (button) leavePanel(button);
   });
   onlyMissing.addEventListener('click', function () {
     state.hide = !state.hide;
@@ -383,7 +502,7 @@
   });
   window.addEventListener('hashchange', showView);
   window.addEventListener('storage', function (event) {
-    if (event.key === null || event.key === HAVE_KEY || event.key === HIDE_KEY) refresh();
+    if (event.key === null || event.key === HAVE_KEY || event.key === BREED_KEY || event.key === HIDE_KEY) refresh();
   });
   window.addEventListener('pageshow', function (event) {
     if (event.persisted) refresh();
