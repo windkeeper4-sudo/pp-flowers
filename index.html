@@ -30,6 +30,15 @@
           <p class="result" id="result" aria-live="polite"></p>
         </div>
 
+        <p class="unsaved" role="status" hidden>This browser isn't saving your marks.</p>
+
+        <section class="now" id="now" aria-label="Breeding now">
+          <p class="now-empty" id="now-empty" tabindex="-1">Nothing breeding yet. Select any pair on the chart to add it.</p>
+          <h2 id="h-now" tabindex="-1" hidden>Breeding now <span id="now-count"></span></h2>
+          <ul id="now-list" hidden></ul>
+        </section>
+        <p class="sr-only" id="announce" role="status"></p>
+
         <div class="chart" id="chart">
           <section class="group basic" aria-labelledby="h-basic">
             <h2 id="h-basic">Basic flowers</h2>
@@ -51,6 +60,7 @@
               <li><span class="swatch gold"></span>Gold</li>
               <li class="marked" hidden><span class="have-key"></span>You have it</li>
               <li class="marked" hidden><span class="ready-key"></span>Ready to breed</li>
+              <li class="bred" hidden><span class="breeding-key"></span>Breeding now</li>
             </ul>
             <p>Harvests before a color reverts: blue 7, purple 6, gold 5 (unofficial)</p>
             <h3>Unconfirmed recipes</h3>
@@ -70,7 +80,7 @@
           <div class="bar" aria-hidden="true"><div id="bar"></div></div>
           <button type="button" id="only-missing" aria-pressed="false">Show only missing</button>
           <p class="saved" id="saved">Your marks are saved in this browser.</p>
-          <p class="unsaved" id="unsaved" role="status" hidden>This browser isn't saving your marks.</p>
+          <p class="unsaved" role="status" hidden>This browser isn't saving your marks.</p>
         </div>
         <p class="all-done" id="all-done" role="status" hidden>You have every flower.</p>
         <div class="cards" id="cards"></div>

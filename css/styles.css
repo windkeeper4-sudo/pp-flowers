@@ -15,10 +15,12 @@
   --coral: #C94F33;
   --line: #E6D5C0;
   --control: #9A7F6C;
+  --green: #2F6B3F;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* app.js keeps the clicked recipe in place itself, the same way in every browser. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-anchor: none; }
 body {
   margin: 0;
   background: var(--page);
@@ -93,13 +95,46 @@ button[aria-pressed="true"] span { color: #EBD9CC; }
 .disc.big.own::after { width: 18px; height: 18px; }
 .have-key { flex: none; }
 .recipe { position: relative; }
-.recipe.can-breed::after {
+.recipe:is(.can-breed, .breeding)::after {
   content: ''; position: absolute; inset: 2px; pointer-events: none;
   border: 2px solid var(--coral); border-radius: 12px;
 }
+.recipe.breeding::after { border-color: var(--green); }
 .recipe.dim::after { opacity: .25; }
 .ready-word { color: var(--ink); font-size: .8125rem; font-weight: 800; line-height: 1.3; }
-.ready-key { flex: none; width: 20px; height: 16px; border: 2px solid var(--coral); border-radius: 6px; }
+.breeding .ready-word { color: var(--green); }
+.ready-key, .breeding-key { flex: none; width: 20px; height: 16px; border: 2px solid var(--coral); border-radius: 6px; }
+.breeding-key { border-color: var(--green); }
+
+/* The whole recipe is the button that marks a pair as breeding. */
+.recipe .pick {
+  position: absolute; z-index: 1; top: 2px; left: 2px; width: calc(100% - 4px); height: calc(100% - 4px);
+  min-height: 0; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 12px;
+  transition: background-color .15s, border-color .15s;
+}
+@media (hover: hover) { .recipe .pick:hover { background: rgb(74 43 29 / .05); border-color: var(--control); } }
+.recipe .pick:focus-visible { z-index: 2; outline: 3px solid var(--ink); outline-offset: 1px; }
+
+/* Breeding now */
+.now { background: var(--card); border-radius: 16px; padding: 8px 12px; margin-bottom: 16px; }
+.now h2 { font-size: 1rem; font-weight: 800; padding: 0 4px 8px; }
+.now h2 span { color: var(--soft); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 4px; }
+.now-empty { color: var(--soft); font-size: .875rem; text-align: center; }
+.now ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(480px, 100%), 1fr)); gap: 8px; }
+.now li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  padding: 4px 8px; border: 1px solid var(--line); border-radius: 12px;
+}
+.trio { display: flex; align-items: center; }
+.trio .disc { width: 32px; height: 32px; }
+.trio .disc .blossom { width: 29px; height: 29px; }
+.trio .times { width: 16px; }
+.trio .arrow { width: 16px; height: 12px; margin: 0 4px; }
+.what-pair { display: flex; flex-direction: column; font-size: .875rem; line-height: 1.25; }
+.what-pair span { color: var(--soft); font-size: .8125rem; }
+.acts { display: flex; gap: 4px; margin-left: auto; }
+.acts button { padding: 0 12px; font-size: .875rem; }
+#view-breeding > .unsaved { text-align: center; margin-bottom: 8px; }
 
 /* Breeding chart: phones and tablets stack the recipes inside each card */
 .chart { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -151,8 +186,9 @@ button[aria-pressed="true"] span { color: #EBD9CC; }
   .recipes { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); align-self: stretch; }
   .recipes { container-type: inline-size; }
   .recipe { padding: 8px 0 4px; }
-  .recipe.can-breed { padding-bottom: 8px; }
-  .recipe.can-breed::after { left: 1px; right: 1px; }
+  .recipe:is(.can-breed, .breeding) { padding-bottom: 8px; }
+  .recipe:is(.can-breed, .breeding)::after { left: 1px; right: 1px; }
+  .recipe .pick { left: 1px; width: calc(100% - 2px); }
   .recipe.first, .recipe.last, .recipe.first.last { border-radius: 0; }
   .recipe.first { border-radius: 12px 0 0 12px; margin-left: 2px; }
   .recipe.last { border-radius: 0 12px 12px 0; margin-right: 2px; }
@@ -228,6 +264,7 @@ button[aria-pressed="true"] span { color: #EBD9CC; }
 .tile .disc .blossom { width: 46px; height: 46px; }
 .tile b { font-size: .9375rem; line-height: 1.2; }
 .ready { min-height: 1.4em; font-size: .8125rem; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.ready.bred { color: var(--green); }
 .tile input {
   appearance: none; -webkit-appearance: none;
   position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; margin: 0; cursor: pointer;
