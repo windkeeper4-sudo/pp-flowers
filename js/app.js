@@ -63,7 +63,7 @@
     var cls = 'recipe tier-' + tier +
       (!list[i - 1] || list[i - 1].rarity !== tier ? ' first' : '') +
       (!list[i + 1] || list[i + 1].rarity !== tier ? ' last' : '');
-    var text = solid(a) + (a === b ? ' ×\u00a02' : '\u00a0× ' + solid(b));
+    var text = solid(a) + (a === b ? '\u00a0×\u00a02' : '\u00a0× ' + solid(b));
     return '<li class="' + cls + '">' +
       '<span class="sr-only">' + r.color + ', ' + r.rarity + ', from ' + fromText(r.parents) +
         (r.note ? ', unconfirmed' : '') + '<span class="mine"></span></span>' +
@@ -134,9 +134,9 @@
           '<input type="checkbox" data-id="' + id + '" autocomplete="off" aria-label="' + f.color + ' ' + sp.name +
             '" aria-describedby="r-' + id + ' b-' + id + '">' +
           disc(sp, f.color, f.rarity) + '<b>' + f.color + '</b>' +
-          '<span class="word ' + f.rarity + '" id="r-' + id + '">' + (LABEL[f.rarity] || 'Starter') + '</span>' +
+          '<span class="meta"><span class="word ' + f.rarity + '" id="r-' + id + '">' + (LABEL[f.rarity] || 'Starter') + '</span>' +
           (f.rarity === 'starter' ? '<span id="b-' + id + '"></span>' : '<span class="ready" id="b-' + id + '"></span>') +
-        '</label></li>';
+        '</span></label></li>';
       }).join('') + '</ul>';
     $('cards').appendChild(section);
 
@@ -200,6 +200,8 @@
     empty.hidden = total > 0;
     var message = total + ' ' + (state.rarity ? state.rarity + ' ' : '') + (total === 1 ? 'hybrid' : 'hybrids');
     if (result.textContent !== message) result.textContent = message;
+    // Shown only when it says something the filter buttons don't.
+    result.classList.toggle('sr-only', !q && !state.rarity);
     filters.querySelectorAll('button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.rarity === state.rarity));
     });
@@ -253,7 +255,8 @@
       '<span class="what-pair"><b>' + name + '</b><span>' + solid(a) + '\u00a0× ' + solid(b) + '</span></span>' +
       '<span class="acts">' +
         '<button type="button" class="got" aria-label="Got it: ' + spoken + '">Got it</button>' +
-        '<button type="button" class="drop" aria-label="Remove: ' + spoken + '">Remove</button></span>';
+        '<button type="button" class="drop" aria-label="Remove: ' + spoken + '"><span>Remove</span>' +
+          '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></span>';
     panelItems[id] = li;
     return li;
   }
@@ -290,7 +293,7 @@
         if (t.ready) {
           var breeding = !got && t.recipeIds.some(function (id) { return marks[BREED_KEY][id]; });
           var ready = t.pairs.some(function (pair) { return canBreed(t.id, pair); });
-          var text = breeding ? 'Breeding' : ready ? 'Ready to breed' : '';
+          var text = breeding ? 'Breeding' : ready ? 'Ready' : '';
           t.ready.classList.toggle('bred', breeding);
           if (t.ready.textContent !== text) t.ready.textContent = text;
         }
