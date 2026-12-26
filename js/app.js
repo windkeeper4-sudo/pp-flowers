@@ -1,90 +1,144 @@
 (function () {
   var species = window.PP_DATA.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
   var LABEL = { blue: 'Blue', purple: 'Purple', gold: 'Gold' };
+  var RANK = { blue: 1, purple: 2, gold: 3 };
+  var TITLES = { breeding: 'Breeding chart', checklist: 'My checklist' };
   var HAVE_KEY = 'pp-flowers-have';
   var HIDE_KEY = 'pp-flowers-hide';
-  var state = { q: '', rarity: '', hide: false };
-  var sections = [];
-  var have = Object.create(null); // id -> true; may hold ids this version doesn't know
-  var flowerIds = []; // every starter and hybrid on the page
-  var saveFailed = false;
+  var ARROW = '<svg class="arrow" viewBox="0 0 20 16" focusable="false"><path d="M2 8h15M11 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  var chart = document.getElementById('chart');
-  var search = document.getElementById('search');
-  var filters = document.getElementById('filters');
-  var result = document.getElementById('result');
-  var empty = document.getElementById('empty');
-  var emptyText = document.getElementById('empty-text');
-  var hideButton = document.getElementById('hide-owned');
-  var unsaved = document.getElementById('unsaved');
+  var state = { q: '', rarity: '', hide: false };
+  var rows = [];  // breeding chart, one per species
+  var tiles = []; // checklist, one per starter or hybrid
+  var cards = []; // checklist, one per species
+  var have = Object.create(null); // id -> true; may hold ids this version doesn't know
+  var saveFailed = false;
+  var view = '';
+
+  function $(id) { return document.getElementById(id); }
+  var search = $('search'), filters = $('filters'), result = $('result'), empty = $('empty');
+  var checklist = $('view-checklist'), onlyMissing = $('only-missing');
 
   function slug(text) { return text.toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
   function rowId(sp, color) { return slug(sp) + '--' + slug(color); }
 
-  function checkbox(sp, color) {
-    var id = rowId(sp, color);
-    flowerIds.push(id);
-    return '<input type="checkbox" id="have-' + id + '" data-id="' + id + '" autocomplete="off" aria-label="I have ' + color + ' ' + sp + '">';
+  function rarityOf(sp, color) {
+    var found = sp.hybrids.filter(function (h) { return h[0] === color; })[0];
+    return found ? found[1] : 'starter';
   }
 
-  function flower(sp, color, isHybrid) {
-    var inner = window.blossom(sp, color) + '<span>' + color + '</span>' +
-      '<span class="owned" data-owned="' + rowId(sp, color) + '" hidden><span class="sr-only">, have it</span></span>';
-    return isHybrid
-      ? '<a class="flower parent-link" href="#' + rowId(sp, color) + '" data-target="' + rowId(sp, color) + '">' + inner + '</a>'
-      : '<span class="flower">' + inner + '</span>';
-  }
-
-  function buildSpecies(sp) {
-    var hybridNames = sp.hybrids.map(function (h) { return h[0]; });
-    var notes = sp.note ? [sp.note] : [];
-
-    var rows = sp.hybrids.map(function (h) {
-      var color = h[0], rarity = h[1], note = h[4] || sp.note;
-      if (h[4]) notes.push(h[4]);
-      function parent(name) { return flower(sp.name, name, hybridNames.indexOf(name) !== -1); }
-      return '<tr role="row" id="' + rowId(sp.name, color) + '" tabindex="-1">' +
-        '<td role="cell" class="c-have"><label class="have">' + checkbox(sp.name, color) + '</label></td>' +
-        '<th scope="row" role="rowheader" class="c-hybrid"><label class="hybrid" for="have-' + rowId(sp.name, color) + '">' +
-          '<span class="disc ' + rarity + '">' + window.blossom(sp.name, color) + '</span>' +
-          '<span class="name">' + color + (note ? ' <small class="unconfirmed">Unconfirmed</small>' : '') + '</span>' +
-        '</label></th>' +
-        '<td role="cell" class="c-rarity"><span class="tag ' + rarity + '">' + LABEL[rarity] + '</span></td>' +
-        '<td role="cell" class="c-a">' + parent(h[2]) + '</td>' +
-        '<td role="cell" class="c-plus">+</td>' +
-        '<td role="cell" class="c-b">' + parent(h[3]) + '</td>' +
-      '</tr>';
-    }).join('');
-
-    var section = document.createElement('section');
-    section.className = 'species';
-    section.setAttribute('aria-labelledby', 'h-' + slug(sp.name));
-    section.innerHTML =
-      '<div class="about">' +
-        '<div class="title">' + window.blossom(sp.name, sp.starters[0] === 'White' ? sp.starters[1] : sp.starters[0]) +
-          '<h2 id="h-' + slug(sp.name) + '">' + sp.name + '</h2></div>' +
-        '<p>Starter colors</p>' +
-        '<ul class="starters">' + sp.starters.map(function (s) {
-          return '<li><label class="flower starter">' + checkbox(sp.name, s) + window.blossom(sp.name, s) + '<span>' + s + '</span></label></li>';
-        }).join('') + '</ul>' +
-      '</div>' +
-      '<div class="recipes">' +
-        '<table role="table"><caption class="sr-only">' + sp.name + ' breeding recipes</caption>' +
-          '<colgroup><col class="w-have"><col class="w-hybrid"><col class="w-rarity"><col class="w-parent"><col class="w-plus"><col class="w-parent"></colgroup>' +
-          '<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" class="c-have">Have</th><th scope="col" role="columnheader">Hybrid</th><th scope="col" role="columnheader">Rarity</th>' +
-            '<th scope="colgroup" role="columnheader" colspan="3">Parents</th></tr></thead>' +
-          '<tbody role="rowgroup">' + rows + '</tbody></table>' +
-        notes.map(function (n) { return '<p class="note">' + n + '</p>'; }).join('') +
-      '</div>';
-    chart.appendChild(section);
-
-    var trs = section.querySelectorAll('tbody tr');
-    sections.push({
-      el: section,
-      data: sp,
-      rows: sp.hybrids.map(function (h, i) { return { el: trs[i], h: h, id: rowId(sp.name, h[0]) }; }),
-      notes: section.querySelectorAll('.note')
+  // Every recipe of a species, ordered blue, purple, gold, alternates after the recipe they repeat.
+  function recipesOf(sp) {
+    var list = [];
+    sp.hybrids.forEach(function (h) {
+      var color = h[0], rarity = h[1];
+      list.push({ color: color, rarity: rarity, parents: [h[2], h[3]], note: h[4] || sp.note });
+      (sp.alternates || []).forEach(function (alt) {
+        if (alt.color === color) list.push({ color: color, rarity: rarity, parents: alt.parents, note: alt.note || sp.note });
+      });
     });
+    return list.sort(function (a, b) { return RANK[a.rarity] - RANK[b.rarity]; });
+  }
+
+  function disc(sp, color, rarity, extra) {
+    return '<span class="disc ' + rarity + (extra || '') + '">' + window.blossom(sp.name, color) + '</span>';
+  }
+
+  // Keeps each colour name on one line so a pair only breaks after the ×.
+  function solid(name) { return name.replace(/ /g, '\u00a0'); }
+
+  function recipeHtml(sp, r, i, list) {
+    var a = r.parents[0], b = r.parents[1];
+    var tier = r.rarity;
+    var cls = 'recipe tier-' + tier +
+      (!list[i - 1] || list[i - 1].rarity !== tier ? ' first' : '') +
+      (!list[i + 1] || list[i + 1].rarity !== tier ? ' last' : '');
+    var text = solid(a) + (a === b ? ' ×\u00a02' : '\u00a0× ' + solid(b));
+    return '<li class="' + cls + '">' +
+      '<span class="sr-only">' + r.color + ', ' + r.rarity + ', from ' + (a === b ? 'two ' + a : a + ' and ' + b) +
+        (r.note ? ', unconfirmed' : '') + '<span class="mine"></span></span>' +
+      '<span class="viz" aria-hidden="true">' +
+        '<span class="parents"><span class="pair">' + disc(sp, a, rarityOf(sp, a)) + '<span class="times">×</span>' +
+          disc(sp, b, rarityOf(sp, b)) + '</span><span class="from">' + text + '</span></span>' +
+        ARROW +
+        '<span class="result-flower">' + disc(sp, r.color, r.rarity, ' big') +
+          '<span class="about"><b>' + r.color + '</b><span class="word ' + r.rarity + '">' + LABEL[r.rarity] + '</span>' +
+          '<span class="ready-word" hidden>Ready</span>' +
+          (r.note ? '<span class="unconfirmed">Unconfirmed</span>' : '') + '</span></span>' +
+      '</span></li>';
+  }
+
+  function buildChartRow(sp) {
+    var recipes = recipesOf(sp);
+    var li = document.createElement('li');
+    li.className = 'card';
+    li.innerHTML = '<h3>' + sp.name + '</h3><ol class="recipes" aria-label="' + sp.name + ' recipes">' +
+      recipes.map(function (r, i) { return recipeHtml(sp, r, i, recipes); }).join('') + '</ol>';
+    $('rows-' + sp.group).appendChild(li);
+    var items = li.querySelectorAll('.recipe');
+    rows.push({ el: li, data: sp, recipes: recipes.map(function (r, i) {
+      var el = items[i];
+      return {
+        el: el,
+        r: r,
+        discs: el.querySelectorAll('.disc'), // parent, parent, result
+        colors: r.parents.concat(r.color),
+        mine: el.querySelector('.mine'),
+        word: el.querySelector('.ready-word')
+      };
+    }) });
+  }
+
+  function buildNotes() {
+    var seen = [];
+    species.forEach(function (sp) {
+      recipesOf(sp).forEach(function (r) {
+        var text = r.note;
+        if (!text || seen.indexOf(sp.name + text) !== -1) return;
+        seen.push(sp.name + text);
+        var li = document.createElement('li');
+        li.innerHTML = '<b>' + sp.name + ':</b> ' + text;
+        $('notes').appendChild(li);
+      });
+    });
+  }
+
+  function buildCard(sp) {
+    var flowers = sp.starters.map(function (s) { return { color: s, rarity: 'starter' }; })
+      .concat(sp.hybrids.slice().sort(function (a, b) { return RANK[a[1]] - RANK[b[1]]; })
+        .map(function (h) { return { color: h[0], rarity: h[1] }; }));
+    var recipes = recipesOf(sp);
+    var section = document.createElement('section');
+    section.className = 'card';
+    section.setAttribute('aria-labelledby', 'c-' + slug(sp.name));
+    section.innerHTML = '<div class="card-head"><h2 id="c-' + slug(sp.name) + '">' + sp.name + '</h2><p></p></div>' +
+      '<ul class="tiles">' + flowers.map(function (f) {
+        var id = rowId(sp.name, f.color);
+        return '<li><label class="tile">' +
+          '<input type="checkbox" data-id="' + id + '" autocomplete="off" aria-label="' + f.color + ' ' + sp.name +
+            '" aria-describedby="r-' + id + ' b-' + id + '">' +
+          disc(sp, f.color, f.rarity) + '<b>' + f.color + '</b>' +
+          '<span class="word ' + f.rarity + '" id="r-' + id + '">' + (LABEL[f.rarity] || 'Starter') + '</span>' +
+          (f.rarity === 'starter' ? '<span id="b-' + id + '"></span>' : '<span class="ready" id="b-' + id + '"></span>') +
+        '</label></li>';
+      }).join('') + '</ul>';
+    $('cards').appendChild(section);
+
+    var items = section.querySelectorAll('li');
+    var own = flowers.map(function (f, i) {
+      return {
+        el: items[i],
+        box: items[i].querySelector('input'),
+        ready: items[i].querySelector('.ready'),
+        id: rowId(sp.name, f.color),
+        // One [parent id, parent id] pair per recipe that makes this flower.
+        pairs: recipes.filter(function (r) { return r.color === f.color; }).map(function (r) {
+          return r.parents.map(function (p) { return rowId(sp.name, p); });
+        })
+      };
+    });
+    tiles = tiles.concat(own);
+    cards.push({ el: section, count: section.querySelector('.card-head p'), tiles: own });
   }
 
   function buildFilters() {
@@ -93,51 +147,101 @@
       sp.hybrids.forEach(function (h) { counts['']++; counts[h[1]]++; });
     });
     filters.innerHTML = ['', 'blue', 'purple', 'gold'].map(function (r) {
-      return '<button type="button" class="' + (r || 'all') + '" data-rarity="' + r + '" aria-pressed="false">' +
+      return '<button type="button" data-rarity="' + r + '" aria-pressed="false">' +
+        (r ? '<i class="swatch ' + r + '" aria-hidden="true"></i>' : '') +
         (LABEL[r] || 'All') + ' <span>' + counts[r] + '</span></button>';
     }).join('');
   }
 
   function has(text, q) { return text.toLowerCase().indexOf(q) !== -1; }
 
-  function apply() {
+  function applyFilters() {
     var q = state.q.trim().toLowerCase().replace(/\s+/g, ' ');
-    var total = 0, matched = 0;
+    var total = 0;
+    var shownIn = { basic: 0, advanced: 0 };
 
-    sections.forEach(function (s) {
-      var wholeSpecies = has(s.data.name, q);
-      var shown = 0, unconfirmed = [];
-      s.rows.forEach(function (row) {
-        var h = row.h;
-        var match = (wholeSpecies || has(h[0], q) || has(h[2], q) || has(h[3], q)) &&
-          (!state.rarity || h[1] === state.rarity);
-        if (match) matched++;
-        if (state.hide && have[row.id]) match = false;
-        row.el.hidden = !match;
-        if (match) {
-          shown++;
-          if (h[4]) unconfirmed.push(h[4]);
-        }
+    rows.forEach(function (row) {
+      var whole = has(row.data.name, q);
+      var colors = [];
+      row.recipes.forEach(function (item) {
+        var r = item.r;
+        var match = (whole || has(r.color, q) || has(r.parents[0], q) || has(r.parents[1], q)) &&
+          (!state.rarity || r.rarity === state.rarity);
+        item.el.classList.toggle('dim', !match);
+        if (match && colors.indexOf(r.color) === -1) colors.push(r.color);
       });
-      s.el.hidden = !shown;
-      s.notes.forEach(function (n) {
-        n.hidden = n.textContent !== s.data.note && unconfirmed.indexOf(n.textContent) === -1;
-      });
-      total += shown;
+      row.el.hidden = !colors.length;
+      if (colors.length) shownIn[row.data.group]++;
+      total += colors.length;
     });
 
+    Object.keys(shownIn).forEach(function (group) {
+      $('rows-' + group).parentNode.hidden = !shownIn[group];
+    });
+    $('chart').classList.toggle('partial', !shownIn.basic || !shownIn.advanced);
     empty.hidden = total > 0;
-    emptyText.textContent = matched ? 'You have all of these.' : 'No hybrids match.';
-    var owned = flowerIds.filter(function (id) { return have[id]; }).length;
-    var message = total + ' ' + (state.rarity ? state.rarity + ' ' : '') + (total === 1 ? 'hybrid' : 'hybrids') +
-      ', you have ' + owned + ' of ' + flowerIds.length;
+    var message = total + ' ' + (state.rarity ? state.rarity + ' ' : '') + (total === 1 ? 'hybrid' : 'hybrids');
     if (result.textContent !== message) result.textContent = message;
-
     filters.querySelectorAll('button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.rarity === state.rarity));
     });
-    hideButton.setAttribute('aria-pressed', String(state.hide));
     saveUrl();
+  }
+
+  // Ready to breed: both parents are owned and the result isn't.
+  function canBreed(resultId, parentIds) {
+    return !have[resultId] && parentIds.every(function (id) { return have[id]; });
+  }
+
+  // Shows the saved marks on the breeding chart. Display only.
+  function renderChartMarks() {
+    rows.forEach(function (row) {
+      row.recipes.forEach(function (item) {
+        var ids = item.colors.map(function (c) { return rowId(row.data.name, c); });
+        ids.forEach(function (id, i) { item.discs[i].classList.toggle('own', !!have[id]); });
+        var ready = canBreed(ids[2], ids.slice(0, 2));
+        item.el.classList.toggle('can-breed', ready);
+        item.word.hidden = !ready;
+
+        var mine = item.colors.filter(function (c, i) {
+          return have[ids[i]] && item.colors.indexOf(c) === i;
+        });
+        // The result is read first when it is one of them.
+        if (have[ids[2]]) mine.unshift(mine.pop());
+        var names = mine.length > 1 ? mine.slice(0, -1).join(', ') + ' and ' + mine[mine.length - 1] : mine[0];
+        var text = ready ? '. Ready to breed.' : mine.length ? '. You have ' + names + '.' : '';
+        if (item.mine.textContent !== text) item.mine.textContent = text;
+      });
+    });
+  }
+
+  function renderMarks() {
+    var owned = 0;
+    cards.forEach(function (card) {
+      var mine = 0, shown = 0;
+      card.tiles.forEach(function (t) {
+        var got = !!have[t.id];
+        t.box.checked = got;
+        if (got) mine++;
+        t.el.hidden = state.hide && got;
+        if (!t.el.hidden) shown++;
+        if (t.ready) {
+          var ready = t.pairs.some(function (pair) { return canBreed(t.id, pair); });
+          var text = ready ? 'Ready to breed' : '';
+          if (t.ready.textContent !== text) t.ready.textContent = text;
+        }
+      });
+      card.count.textContent = mine + ' of ' + card.tiles.length;
+      card.el.hidden = !shown;
+      owned += mine;
+    });
+    var message = 'You have ' + owned + ' of ' + tiles.length;
+    if ($('count').textContent !== message) $('count').textContent = message;
+    $('bar').style.width = (owned / tiles.length * 100) + '%';
+    $('all-done').hidden = owned < tiles.length;
+    document.querySelectorAll('.key .marked').forEach(function (li) { li.hidden = !owned; });
+    renderChartMarks();
+    onlyMissing.setAttribute('aria-pressed', String(state.hide));
   }
 
   // null means storage can't be read; bad data counts as no marks.
@@ -158,6 +262,11 @@
     try { return window.localStorage.getItem(HIDE_KEY) === '1'; } catch (e) { return fallback; }
   }
 
+  function showSaveState(failed) {
+    $('unsaved').hidden = !failed;
+    $('saved').hidden = failed;
+  }
+
   function store(key, value) {
     try {
       window.localStorage.setItem(key, value);
@@ -165,7 +274,7 @@
     } catch (e) {
       saveFailed = true;
     }
-    unsaved.hidden = !saveFailed;
+    showSaveState(saveFailed);
   }
 
   function setHave(id, owned) {
@@ -177,41 +286,25 @@
     store(HAVE_KEY, JSON.stringify(Object.keys(have)));
   }
 
-  function setHide(hide) {
-    if (state.hide === hide) return;
-    state.hide = hide;
-    store(HIDE_KEY, hide ? '1' : '0');
-  }
-
-  function syncMarks() {
-    chart.querySelectorAll('input[type="checkbox"]').forEach(function (box) {
-      box.checked = !!have[box.dataset.id];
-    });
-    chart.querySelectorAll('.owned').forEach(function (mark) {
-      mark.hidden = !have[mark.dataset.owned];
-    });
-  }
-
   function isShown(el) { return !el.closest('[hidden]'); }
 
-  // Re-filter, and if that hid the row the person was on, move to the next
+  // Redraw, and if that hid the tile the person was on, move to the next
   // visible checkbox, or to the toggle when there is none.
-  function applyKeepingFocus(el) {
-    var row = el && chart.contains(el) ? el.closest('tbody tr') : null;
-    apply();
-    if (!row || isShown(row)) return;
-    var next = Array.prototype.filter.call(chart.querySelectorAll('input[type="checkbox"]'), function (box) {
-      return (row.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) && isShown(box);
+  function renderKeepingFocus(el) {
+    var box = el && el.type === 'checkbox' && checklist.contains(el) ? el : null;
+    renderMarks();
+    if (!box || view !== 'checklist' || isShown(box)) return;
+    var next = tiles.filter(function (t) {
+      return (box.compareDocumentPosition(t.box) & Node.DOCUMENT_POSITION_FOLLOWING) && isShown(t.box);
     })[0];
-    (next || hideButton).focus();
+    (next ? next.box : onlyMissing).focus();
   }
 
   function refresh() {
     if (saveFailed) return;
     have = readHave() || have;
     state.hide = readHide(state.hide);
-    syncMarks();
-    applyKeepingFocus(document.activeElement);
+    renderKeepingFocus(document.activeElement);
   }
 
   function saveUrl() {
@@ -232,80 +325,67 @@
     search.value = state.q;
   }
 
-  function clearFilters() {
-    state.q = '';
-    state.rarity = '';
-    search.value = '';
-    setHide(false);
-    apply();
+  function showView() {
+    var next = location.hash === '#checklist' ? 'checklist' : 'breeding';
+    var lost = view && $('view-' + view).contains(document.activeElement);
+    view = next;
+    Object.keys(TITLES).forEach(function (name) {
+      $('view-' + name).hidden = name !== view;
+    });
+    document.querySelectorAll('.views a').forEach(function (a) {
+      if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    document.title = TITLES[view] + ' · Petit Planet flowers';
+    if (lost) document.querySelector('.views a[aria-current]').focus();
   }
 
-  var flashTimer;
-  function jumpTo(id) {
-    var row = document.getElementById(id);
-    if (!row) return;
-    if (row.hidden) clearFilters();
-    var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    row.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
-    row.focus({ preventScroll: true });
-    clearTimeout(flashTimer);
-    document.querySelectorAll('.flash').forEach(function (el) { el.classList.remove('flash'); });
-    void row.offsetWidth;
-    row.classList.add('flash');
-    flashTimer = setTimeout(function () { row.classList.remove('flash'); }, 2000);
-  }
-
-  species.forEach(buildSpecies);
+  species.forEach(buildChartRow);
+  species.forEach(buildCard);
+  buildNotes();
   buildFilters();
   readUrl();
   have = readHave() || have;
   state.hide = readHide(false);
   try { window.localStorage.setItem(HAVE_KEY + '-test', '1'); window.localStorage.removeItem(HAVE_KEY + '-test'); }
-  catch (e) { unsaved.hidden = false; }
-  syncMarks();
-  apply();
+  catch (e) { showSaveState(true); }
+  showView();
+  renderMarks();
+  applyFilters();
 
   search.addEventListener('input', function () {
     state.q = search.value;
-    apply();
+    applyFilters();
   });
   filters.addEventListener('click', function (event) {
     var button = event.target.closest('button');
     if (!button) return;
     state.rarity = button.dataset.rarity;
-    apply();
+    applyFilters();
   });
-  chart.addEventListener('change', function (event) {
+  $('clear').addEventListener('click', function () {
+    state.q = '';
+    state.rarity = '';
+    search.value = '';
+    applyFilters();
+    search.focus();
+  });
+  checklist.addEventListener('change', function (event) {
     var box = event.target;
     if (box.type !== 'checkbox') return;
     setHave(box.dataset.id, box.checked);
-    syncMarks();
-    applyKeepingFocus(box);
+    renderKeepingFocus(box);
   });
-  hideButton.addEventListener('click', function () {
-    setHide(!state.hide);
-    apply();
+  onlyMissing.addEventListener('click', function () {
+    state.hide = !state.hide;
+    store(HIDE_KEY, state.hide ? '1' : '0');
+    renderMarks();
   });
+  window.addEventListener('hashchange', showView);
   window.addEventListener('storage', function (event) {
     if (event.key === null || event.key === HAVE_KEY || event.key === HIDE_KEY) refresh();
   });
   window.addEventListener('pageshow', function (event) {
     if (event.persisted) refresh();
   });
-  chart.addEventListener('click', function (event) {
-    var link = event.target.closest('.parent-link');
-    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault();
-    jumpTo(link.dataset.target);
-  });
-  document.getElementById('clear').addEventListener('click', function () {
-    clearFilters();
-    search.focus();
-  });
-
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (entries) {
-      document.getElementById('toolbar').classList.toggle('stuck', !entries[0].isIntersecting);
-    }).observe(document.getElementById('sentinel'));
-  }
 })();
