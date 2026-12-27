@@ -8,8 +8,8 @@ Open `index.html` in a browser. There is no build step. For GitHub Pages, serve 
 
 The page has four views:
 
-- **Breeding chart** (`#breeding`): basic and advanced flowers, one card per flower, with search and a rarity filter (`?q=` and `?rarity=`). Flowers you have marked get a check badge, and recipes whose parents you have but whose result you don't are outlined and labelled "Ready". Select any recipe to mark that pair as currently breeding: it gets a green outline and joins the "Breeding now" list above the chart, where "Got it" adds the flower to your checklist and "Remove" takes it off.
-- **My checklist** (`#checklist`): mark the flowers you have, show only the missing ones, and see which hybrids are ready to breed. Your marks are saved in this browser only.
+- **Breeding chart** (`#breeding`): basic and advanced flowers, one card per flower, with search and a rarity filter (`?q=` and `?rarity=`). Flowers you have marked get a check badge, and recipes whose parents you have but whose result you don't are outlined and labelled "Ready". Select any recipe to mark that pair as currently breeding: it gets a green outline and joins the "Breeding now" list above the chart, where "Got it" adds the flower to your checklist (or one more to its count) and "Remove" takes it off.
+- **My checklist** (`#checklist`): mark the flowers you have, show only the missing ones, and see which hybrids are ready to breed. A marked hybrid also gets an optional count of how many you have (1 to 999), and the total appears at the top once any count is above 1. "Got it" on a flower you already have adds one to its count. Your marks are saved in this browser only.
 - **Food** (`#food`): 153 foods in four groups (Simple, Signature, Banquet, Secret), with search by food or ingredient, a group filter and "Show only uncooked". Each food has two separate marks: "Cooked", and "Select", which adds its ingredients to the combined list at the top. When that list has scrolled off screen, a bar at the bottom leads back to it. Grey discs accept any quality, purple means Rare and gold means Stellar.
 - **Weekly market** (`#market`): this week's crops with a countdown, and next week's, which stay hidden until 48 hours before they open. Pick your server (America UTC-5, Europe UTC+1, Asia and TW/HK/MO UTC+8, no daylight saving).
 
@@ -41,6 +41,8 @@ Adding a note marks that recipe "Unconfirmed" and lists the note under the chart
 
 `R:` marks an ingredient that must be Rare and `S:` one that must be Stellar. The note is used by Secret foods: where the recipe comes from, or `'?'` for one that may not be in the live game yet. A food's saved marks are keyed by its name, so renaming a food drops them. Every ingredient needs a drawing in `js/ingredients.js`; unknown names get a basket.
 
+A food's picture is `img/food/<name slug>.webp` (160 x 160, transparent). A food without one must be listed in `window.PP_FOODS_NO_PICTURE` in `js/data-food.js`, which gives it a placeholder.
+
 ### Market weeks
 
 `js/data-market.js` comes from the wiki's [Module:MarketCalendar/Data](https://petitplanet.wiki/Module:MarketCalendar/Data). To extend it, append rows in date order with the next id:
@@ -58,6 +60,7 @@ Times are server-local, and the close time is the last second of the week. The l
 | `pp-flowers-have` | Flowers you have (list of ids) |
 | `pp-flowers-hide` | "Show only missing" |
 | `pp-flowers-breeding` | Pairs you are breeding |
+| `pp-flowers-counts` | How many of a hybrid you have, only above 1 (`{id: n}`) |
 | `pp-foods-cooked` | Foods you have cooked (list of name slugs) |
 | `pp-foods-selected` | Foods selected for ingredients |
 | `pp-foods-hide` | "Show only uncooked" |
@@ -89,4 +92,6 @@ The layout is inspired by u/Clean_Definition5158's cheat sheet on Reddit.
 - Two Rose Pink for Bellflower Starlace comes from a player cheat sheet; other guides call it untested.
 - Harvests before a color reverts (blue 7, purple 6, gold 5) are unofficial.
 
-Flower and food drawings are illustrations, not game art. The font (Nunito) is under the SIL Open Font License; see `fonts/`.
+Food pictures are from the [Petit Planet Wiki](https://petitplanet.wiki), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), resized. Game art belongs to its owners. The pictures are not covered by this repository's own terms.
+
+Flower and ingredient drawings are illustrations, not game art. The font (Nunito) is under the SIL Open Font License; see `fonts/`.

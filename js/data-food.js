@@ -157,3 +157,9 @@ window.PP_FOODS = [
   ["Secret", "Spring Revel Tangyuan", "Cooking Pot", ["Rice", "Rice"], "?"],
   ["Secret", "Tidal Wave Yogurt", "Blender", ["R:Fruit", "Shellfish"], "?"]
 ];
+
+// Foods with no img/food/<id>.webp; their cards get a placeholder instead.
+window.PP_FOODS_NO_PICTURE = [
+  'celebration-cake', 'gingerbread-cookie', 'golden-wheat-cake', 'strawberry-mousse-cake', 'sunny-pineapple-cake',
+  'baa-rilliant-cake', 'net-fortune-braised-fish', 'spring-revel-dumplings', 'spring-revel-tangyuan'
+];
