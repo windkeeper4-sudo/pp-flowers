@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Petit Planet flower crossbreeding chart</title>
-  <meta name="description" content="All 14 Petit Planet flowers, every hybrid, the two parents it needs and its rarity, with a checklist of the flowers you have.">
+  <meta name="description" content="All 14 Petit Planet flowers, every hybrid, the two parents it needs and its rarity, with a checklist of the flowers you have, a food cookbook and the weekly market crops.">
   <meta name="theme-color" content="#FCF0E6">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/styles.css">
@@ -13,14 +13,16 @@
   <div class="sheet">
     <header class="intro">
       <h1><span class="game">Petit Planet</span> <span class="what">Flower crossbreeding chart</span></h1>
-      <p>14 flowers, 51 hybrids and their rarity</p>
+      <p id="subtitle">14 flowers, 51 hybrids and their rarity</p>
       <nav class="views" aria-label="Views">
         <a href="#breeding" data-view="breeding" aria-current="page">Breeding chart</a>
         <a href="#checklist" data-view="checklist">My checklist</a>
+        <a href="#food" data-view="food">Food</a>
+        <a href="#market" data-view="market">Weekly market</a>
       </nav>
     </header>
 
-    <noscript><p class="noscript">This chart needs JavaScript. Turn it on to see the flower recipes.</p></noscript>
+    <noscript><p class="noscript">This page needs JavaScript. Turn it on to see the recipes and the market.</p></noscript>
 
     <main>
       <section id="view-breeding" aria-label="Breeding chart" hidden>
@@ -89,20 +91,95 @@
         <p class="all-done" id="all-done" role="status" hidden>You have every flower.</p>
         <div class="cards" id="cards"></div>
       </section>
+
+      <section id="view-food" aria-label="Food cookbook" hidden>
+        <p class="unsaved" role="status" hidden>This browser isn't saving your marks.</p>
+
+        <section class="now pantry" id="pantry" aria-label="Ingredients">
+          <p class="now-empty" id="pantry-empty" tabindex="-1">No foods selected. Select foods below to combine their ingredients.</p>
+          <div id="pantry-full" hidden>
+            <div class="pantry-head"><h2 id="h-pantry" tabindex="-1"></h2><p id="pantry-total"></p></div>
+            <ul class="sum" id="sum"></ul>
+            <ul class="picked" id="picked" aria-label="Selected foods"></ul>
+            <button type="button" id="pantry-clear">Clear selection</button>
+          </div>
+        </section>
+        <p class="sr-only" id="food-announce" role="status"></p>
+
+        <div class="toolbar food-toolbar">
+          <input type="search" id="food-search" aria-label="Search a food or ingredient" placeholder="Food or ingredient" autocomplete="off" spellcheck="false">
+          <div class="filters" id="food-filters" role="group" aria-label="Filter by group"></div>
+        </div>
+        <div class="progress-head">
+          <p class="count" id="food-count" aria-live="polite"></p>
+          <div class="bar" aria-hidden="true"><div id="food-bar"></div></div>
+          <button type="button" id="only-uncooked" aria-pressed="false">Show only uncooked</button>
+          <p class="quality-key">Rare is purple quality: Plump or Strange for crops. Stellar is gold quality: Dreamcrown for crops. Grey accepts any quality.</p>
+        </div>
+        <p class="sr-only" id="food-result" aria-live="polite"></p>
+        <div class="menu" id="menu"></div>
+        <div class="empty" id="food-empty" hidden>
+          <p>No foods match.</p>
+          <button type="button" id="food-clear">Clear filters</button>
+        </div>
+        <div class="foodbar" id="foodbar" hidden>
+          <p id="foodbar-count"></p>
+          <button type="button" id="see-ingredients">See ingredients</button>
+        </div>
+      </section>
+
+      <section id="view-market" aria-label="Weekly market" hidden>
+        <p class="unsaved" role="status" hidden>This browser isn't saving your marks.</p>
+        <div class="server">
+          <label for="server">Server</label>
+          <select id="server">
+            <option value="america">America</option>
+            <option value="europe">Europe</option>
+            <option value="asia">Asia</option>
+            <option value="tw">TW, HK, MO</option>
+          </select>
+        </div>
+        <p class="sr-only" id="market-announce" role="status"></p>
+        <div class="weeks">
+          <section class="week this" id="this-week" aria-labelledby="h-this"></section>
+          <section class="week next" id="next-week" aria-labelledby="h-next"></section>
+        </div>
+      </section>
     </main>
 
     <footer>
-      <p>Recipes and rarity come from player guides for version&nbsp;1.0.0:
-        <a href="https://game-m.ru/guides/petit-planet-flower-breeding-guide/">Game-M</a>,
-        <a href="https://mumu-petitplanet.com/en/planting/flowers/f5854/">MuMu</a> (for Petunia) and
-        <a href="https://petitplanet.tools/flower-breeding">Petit Planet Tools</a>.</p>
-      <p>Flower drawings are illustrations, not game art. This is an unofficial fan page.</p>
-      <p>Layout inspired by u/Clean_Definition5158's cheat sheet on Reddit.</p>
+      <div data-for="breeding checklist">
+        <p>Recipes and rarity come from player guides for version&nbsp;1.0.0:
+          <a href="https://game-m.ru/guides/petit-planet-flower-breeding-guide/">Game-M</a>,
+          <a href="https://mumu-petitplanet.com/en/planting/flowers/f5854/">MuMu</a> (for Petunia) and
+          <a href="https://petitplanet.tools/flower-breeding">Petit Planet Tools</a>.</p>
+        <p>Flower drawings are illustrations, not game art. This is an unofficial fan page.</p>
+        <p>Layout inspired by u/Clean_Definition5158's cheat sheet on Reddit.</p>
+      </div>
+      <div data-for="food" hidden>
+        <p>Food recipes come from
+          <a href="https://progameguides.com/petit-planet/all-petit-planet-recipes/">Pro Game Guides</a>,
+          <a href="https://games.gg/petit-planet/guides/petit-planet-all-food-recipes/">GAMES.GG</a>,
+          <a href="https://gamertagmythras.com/blog/petit-planet/petit-planet-recipes-list">GamerTag Mythras</a> and the
+          <a href="https://petitplanet.wiki/Cooking">Petit Planet Wiki</a>.</p>
+        <p>Food drawings are illustrations, not game art. This is an unofficial fan page.</p>
+      </div>
+      <div data-for="market" hidden>
+        <p>Schedule from the Petit Planet Wiki:
+          <a href="https://petitplanet.wiki/Module:MarketCalendar/Data">Module:MarketCalendar/Data</a>.</p>
+        <p>Crop drawings are illustrations, not game art. This is an unofficial fan page.</p>
+      </div>
     </footer>
   </div>
 
   <script src="js/data.js"></script>
+  <script src="js/data-food.js"></script>
+  <script src="js/data-market.js"></script>
   <script src="js/blossoms.js"></script>
+  <script src="js/ingredients.js"></script>
+  <script src="js/store.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/food.js"></script>
+  <script src="js/market.js"></script>
 </body>
 </html>
