@@ -112,6 +112,15 @@ button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); 
 .disc.own::after { content: ''; position: absolute; right: -3px; bottom: -3px; box-shadow: 0 0 0 1.5px var(--card); }
 .disc.big.own::after { width: 18px; height: 18px; }
 .have-key { flex: none; }
+/* A count above 1 takes the check's place, and the badge widens to fit it. */
+.disc.own.num::after, .num-key {
+  width: auto; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; white-space: nowrap; forced-color-adjust: none;
+  background: var(--ink); color: #fff; font-size: .6875rem; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.disc.own.num::after { content: attr(data-count); }
+.disc.big.own.num::after { width: auto; min-width: 18px; height: 18px; border-radius: 9px; font-size: .75rem; line-height: 18px; }
+.disc.own.full::after, .num-key.full { background: var(--green); }
+.num-key { flex: none; }
 .recipe { position: relative; }
 .recipe:is(.can-breed, .breeding)::after {
   content: ''; position: absolute; inset: 2px; pointer-events: none;
@@ -121,6 +130,7 @@ button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); 
 .recipe.dim::after { opacity: .25; }
 .ready-word { color: var(--ink); font-size: .8125rem; font-weight: 700; line-height: 1.3; }
 .breeding .ready-word { color: var(--green); }
+.goal-word { color: var(--green); font-size: .8125rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
 .ready-key, .breeding-key { flex: none; width: 20px; height: 16px; border: 2px solid var(--coral); border-radius: 4px; }
 .breeding-key { border-color: var(--green); }
 
@@ -204,7 +214,7 @@ button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); 
   .rows { grid-template-columns: minmax(0, 1fr); }
   .rows .card { display: grid; grid-template-columns: var(--name) minmax(0, 1fr); align-items: center; padding: 4px; }
   .rows .card h3 { padding: 0 4px; }
-  .recipes { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); align-self: stretch; }
+  .recipes { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
   .recipes { container-type: inline-size; }
   .recipe { padding: 8px 0 4px; }
   .recipe:is(.can-breed, .breeding) { padding-bottom: 8px; }
@@ -266,7 +276,7 @@ button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); 
 .saved, .unsaved { grid-column: 1 / -1; font-size: .875rem; color: var(--soft); }
 .unsaved { color: var(--ink); font-weight: 700; }
 .tally { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; min-width: 0; }
-.total { color: var(--soft); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.total { color: var(--soft); font-size: .875rem; font-variant-numeric: tabular-nums; text-wrap: balance; }
 .all-done { text-align: center; font-size: 1.25rem; font-weight: 700; padding: 24px 0; }
 .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; max-width: 1120px; margin: 0 auto; }
 .cards .card { background: var(--card); border-radius: 16px; padding: 12px; min-width: 0; }
@@ -289,7 +299,7 @@ button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); 
 .meta { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 4px; }
 .ready { font-size: .8125rem; font-weight: 700; line-height: 1.3; color: var(--ink); white-space: nowrap; }
 .ready:not(:empty)::before { content: '\00b7'; margin-right: 4px; color: var(--soft); }
-.ready.bred { color: var(--green); }
+.ready.bred, .ready.full { color: var(--green); }
 .tile input, .cook input {
   appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 0; cursor: pointer;
   background: #fff center / 16px no-repeat; border: 2px solid var(--control); border-radius: 6px;

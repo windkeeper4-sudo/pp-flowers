@@ -15,6 +15,7 @@
   var BREED_KEY = 'pp-flowers-breeding';
   var COUNT_KEY = 'pp-flowers-counts';
   var MAX_COUNT = 999;
+  var GOAL = 8; // a hybrid with this many is marked
   var ARROW = '<svg class="arrow" viewBox="0 0 20 16" focusable="false"><path d="M2 8h15M11 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   var state = { q: '', rarity: '', hide: false };
@@ -82,6 +83,7 @@
         '<span class="result-flower">' + disc(sp, r.color, r.rarity, ' big') +
           '<span class="about"><b>' + r.color + '</b><span class="word ' + r.rarity + '">' + LABEL[r.rarity] + '</span>' +
           '<span class="ready-word" hidden>Ready</span>' +
+          '<span class="goal-word" hidden>' + GOAL + ' reached</span>' +
           (r.note ? '<span class="unconfirmed">Unconfirmed</span>' : '') + '</span></span>' +
       '</span>' +
       '<button type="button" class="pick" data-id="' + recipeId(sp.name, r) + '" aria-pressed="false" aria-label="Breeding ' +
@@ -108,7 +110,8 @@
         discs: el.querySelectorAll('.disc'), // parent, parent, result
         colors: r.parents.concat(r.color),
         mine: el.querySelector('.mine'),
-        word: el.querySelector('.ready-word')
+        word: el.querySelector('.ready-word'),
+        goal: el.querySelector('.goal-word')
       };
     }) });
   }
@@ -246,7 +249,20 @@
     rows.forEach(function (row) {
       row.recipes.forEach(function (item) {
         var ids = item.colors.map(function (c) { return rowId(row.data.name, c); });
-        ids.forEach(function (id, i) { item.discs[i].classList.toggle('own', !!have[id]); });
+        // How many of each of the three, for owned hybrids only; starters are never counted.
+        var counts = ids.map(function (id, i) {
+          return have[id] && !item.discs[i].classList.contains('starter') ? countOf(id) : 1;
+        });
+        ids.forEach(function (id, i) {
+          var el = item.discs[i];
+          el.classList.toggle('own', !!have[id]);
+          el.classList.toggle('num', counts[i] > 1);
+          el.classList.toggle('full', counts[i] >= GOAL);
+          if (counts[i] > 1) el.dataset.count = counts[i];
+          else delete el.dataset.count;
+        });
+        var reached = counts[2] >= GOAL;
+        item.goal.hidden = !reached;
         var ready = canBreed(ids[2], ids.slice(0, 2));
         var breeding = !!marks[BREED_KEY][item.id];
         item.el.classList.toggle('can-breed', ready);
@@ -255,13 +271,15 @@
         item.word.hidden = !ready && !breeding;
         item.word.textContent = breeding ? 'Breeding' : 'Ready';
 
-        var mine = item.colors.filter(function (c, i) {
-          return have[ids[i]] && item.colors.indexOf(c) === i;
+        var mine = item.colors.map(function (c, i) {
+          if (!have[ids[i]] || item.colors.indexOf(c) !== i) return '';
+          return counts[i] > 1 ? c + ' (' + counts[i] + ')' : c;
         });
         // The result is read first when it is one of them.
-        if (have[ids[2]]) mine.unshift(mine.pop());
+        mine.unshift(mine.pop());
+        mine = mine.filter(Boolean);
         var names = mine.length > 1 ? mine.slice(0, -1).join(', ') + ' and ' + mine[mine.length - 1] : mine[0];
-        var owns = mine.length ? ' You have ' + names + '.' : '';
+        var owns = mine.length ? ' You have ' + names + '.' + (reached ? ' ' + GOAL + ' reached.' : '') : '';
         var text = breeding ? '. Breeding now.' + owns : ready ? '. Ready to breed.' : owns ? '.' + owns : '';
         if (item.mine.textContent !== text) item.mine.textContent = text;
       });
@@ -307,7 +325,7 @@
 
   function renderMarks() {
     var have = marks[HAVE_KEY];
-    var owned = 0, hybrids = 0, extras = false;
+    var owned = 0, hybrids = 0, extras = false, full = 0;
     cards.forEach(function (card) {
       var mine = 0, shown = 0;
       card.tiles.forEach(function (t) {
@@ -326,13 +344,15 @@
           t.n = n;
           t.steps[0].setAttribute('aria-disabled', String(n <= 1));
           t.steps[1].setAttribute('aria-disabled', String(n >= MAX_COUNT));
-          if (got) { hybrids += n; if (n > 1) extras = true; }
+          if (got) { hybrids += n; if (n > 1) extras = true; if (n >= GOAL) full++; }
         }
         if (t.ready) {
           var breeding = !got && t.recipeIds.some(function (id) { return marks[BREED_KEY][id]; });
           var ready = t.pairs.some(function (pair) { return canBreed(t.id, pair); });
-          var text = breeding ? 'Breeding' : ready ? 'Ready' : '';
+          var reached = got && countOf(t.id) >= GOAL;
+          var text = reached ? GOAL + ' reached' : breeding ? 'Breeding' : ready ? 'Ready' : '';
           t.ready.classList.toggle('bred', breeding);
+          t.ready.classList.toggle('full', reached);
           if (t.ready.textContent !== text) t.ready.textContent = text;
         }
       });
@@ -343,10 +363,12 @@
     var message = 'You have ' + owned + ' of ' + tiles.length;
     if ($('count').textContent !== message) $('count').textContent = message;
     $('total').hidden = !extras;
-    $('total').textContent = extras ? hybrids + ' hybrids in total' : '';
+    $('total').textContent = extras ? hybrids + ' hybrids in total' + (full ? ', ' + full + ' at ' + GOAL + ' or more' : '') : '';
     $('bar').style.width = (owned / tiles.length * 100) + '%';
     $('all-done').hidden = owned < tiles.length;
     document.querySelectorAll('.key .marked').forEach(function (li) { li.hidden = !owned; });
+    document.querySelector('.key .numbered').hidden = !extras;
+    document.querySelector('.key .at-goal').hidden = !full;
     renderChartMarks();
     renderPanel();
     onlyMissing.setAttribute('aria-pressed', String(state.hide));
@@ -371,21 +393,34 @@
     return tiles.filter(function (t) { return t.el === li; })[0];
   }
 
-  // Saves a tile's new count, unless another tab has unmarked the flower.
+  // What an announcement adds when a count has just reached the goal.
+  function goalText(before, after) { return before < GOAL && after >= GOAL ? '. ' + GOAL + ' reached.' : ''; }
+
+  // Saves a tile's new count, unless another tab has unmarked the flower. Returns
+  // goalText for the change. The stepper is held still: "8 reached" can add a line above it.
   function changeCount(t, next) {
-    keepStill(t.el, function () {
+    var reached = '';
+    keepStill(t.stepper, function () {
       reload(HAVE_KEY);
       reloadCounts();
-      if (marks[HAVE_KEY][t.id]) setCount(t.id, next(countOf(t.id)));
+      var before = countOf(t.id);
+      if (marks[HAVE_KEY][t.id]) setCount(t.id, next(before));
+      reached = goalText(before, countOf(t.id));
       renderMarks();
     });
+    return reached;
   }
+
+  function announceCount(t, reached) { $('count-announce').textContent = t.name + ': ' + countOf(t.id) + reached; }
 
   // Takes a typed number, clamped; anything else goes back to the saved count.
   function commitField(field) {
     var t = tileOf(field), text = field.value.trim();
     if (/^\d+$/.test(text) && Number(text) !== t.n) {
-      changeCount(t, function () { return Math.max(1, Math.min(MAX_COUNT, Number(text))); });
+      var reached = changeCount(t, function () { return Math.max(1, Math.min(MAX_COUNT, Number(text))); });
+      // Typing is only announced when it reaches the goal.
+      $('count-announce').textContent = '';
+      if (reached) announceCount(t, reached);
     }
     field.value = countOf(t.id);
   }
@@ -402,13 +437,15 @@
     var id = li.dataset.id, info = recipeById[id];
     var next = li.nextElementSibling;
     var got = button.className === 'got';
-    var more = 0;
+    var more = 0, reached = '';
     if (got) {
       reload(HAVE_KEY);
       if (marks[HAVE_KEY][info.resultId]) {
         reloadCounts();
-        setCount(info.resultId, countOf(info.resultId) + 1);
+        var before = countOf(info.resultId);
+        setCount(info.resultId, before + 1);
         more = countOf(info.resultId);
+        reached = goalText(before, more);
       } else setHave(info.resultId, true);
     }
     setMark(BREED_KEY, id, false);
@@ -416,7 +453,7 @@
     var target = next && next.isConnected ? next.querySelector('.' + button.className)
       : nowList.children.length ? nowTitle : nowEmpty;
     target.focus();
-    announce(flowerName(info) + (more ? ': you now have ' + more + '. Removed from Breeding now.'
+    announce(flowerName(info) + (more ? ': you now have ' + more + (reached || '.') + ' Removed from Breeding now.'
       : got ? ' marked as yours and removed from Breeding now.' : ' removed from Breeding now.'));
   }
 
@@ -533,8 +570,7 @@
     var button = event.target.closest('.stepper button');
     if (!button || button.getAttribute('aria-disabled') === 'true') return;
     var t = tileOf(button), step = Number(button.dataset.step);
-    changeCount(t, function (n) { return n + step; });
-    $('count-announce').textContent = t.name + ': ' + countOf(t.id);
+    announceCount(t, changeCount(t, function (n) { return n + step; }));
   });
   checklist.addEventListener('focusin', function (event) {
     if (event.target.type === 'text') event.target.select();
