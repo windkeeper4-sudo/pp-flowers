@@ -1,7 +1,7 @@
 // The weekly market view. Times in data-market.js are server-local; servers never shift for daylight saving.
 (function () {
   var store = window.PPStore;
-  // Crops with a picture in img/crops; any other name gets its drawing.
+  // Crops with a picture in img/crops; any other name gets window.ingredient(name).
   var PICTURES = ['Potato', 'Rice', 'Cabbage', 'Corn', 'Pineapple', 'Pepper', 'Melon', 'Wheat', 'Tomato',
     'Strawberry', 'Carrot', 'Eggplant', 'Cucumber'];
   var SERVER_KEY = 'pp-market-server';

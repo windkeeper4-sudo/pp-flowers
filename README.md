@@ -39,7 +39,7 @@ Adding a note marks that recipe "Unconfirmed" and lists the note under the chart
 ['Group', 'Name', 'Appliance', ['Wheat', 'Wheat', 'R:Fish'], 'note']
 ```
 
-`R:` marks an ingredient that must be Rare and `S:` one that must be Stellar. The note is used by Secret foods: where the recipe comes from, or `'?'` for one that may not be in the live game yet. A food's saved marks are keyed by its name, so renaming a food drops them. Every ingredient needs a drawing in `js/ingredients.js`; unknown names get a basket.
+`R:` marks an ingredient that must be Rare and `S:` one that must be Stellar. The note is used by Secret foods: where the recipe comes from, or `'?'` for one that may not be in the live game yet. A food's saved marks are keyed by its name, so renaming a food drops them. Every ingredient needs a picture, `img/ingredients/<name slug>.webp` (104 x 104, transparent).
 
 A food's picture is `img/food/<name slug>.webp` (160 x 160, transparent). A food without one must be listed in `window.PP_FOODS_NO_PICTURE` in `js/data-food.js`, which gives it a placeholder.
 
@@ -53,7 +53,7 @@ A food's picture is `img/food/<name slug>.webp` (160 x 160, transparent). A food
 
 Times are server-local, and the close time is the last second of the week. The last entry is a list of alternative crop groups, normally just one. When the last listed week has passed, the page says new weeks need to be added.
 
-A crop's picture is `img/crops/<name slug>.webp` (208 x 208, transparent), and its name is listed in `js/market.js`. Any other crop gets its drawing from `js/ingredients.js`.
+A crop's picture is `img/crops/<name slug>.webp` (208 x 208, transparent), and its name is listed in `js/market.js`. Any other crop gets the ingredient picture of that name if a food uses it, and the Any Ingredient picture if not.
 
 ## Saved in your browser
 
@@ -94,6 +94,6 @@ The layout is inspired by u/Clean_Definition5158's cheat sheet on Reddit.
 - Two Rose Pink for Bellflower Starlace comes from a player cheat sheet; other guides call it untested.
 - Harvests before a color reverts (blue 7, purple 6, gold 5) are unofficial.
 
-Flower, food and crop pictures are from the [Petit Planet Wiki](https://petitplanet.wiki), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), resized (flower pictures also outlined). Game art belongs to its owners. The pictures are not covered by this repository's own terms.
+Flower, food, ingredient and crop pictures are from the [Petit Planet Wiki](https://petitplanet.wiki), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), resized (flower pictures also outlined, ingredient pictures also outlined or recolored). Game art belongs to its owners. The pictures are not covered by this repository's own terms.
 
-The Petunia and ingredient drawings are illustrations, not game art. The font (Nunito) is under the SIL Open Font License; see `fonts/`.
+The Petunia drawing is an illustration, not game art. The font (Nunito) is under the SIL Open Font License; see `fonts/`.

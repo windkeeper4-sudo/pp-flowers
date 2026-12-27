@@ -329,6 +329,7 @@ button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); 
 #sum li { flex-wrap: nowrap; gap: 8px; padding: 0; border: 0; font-size: .875rem; line-height: 1.25; }
 .sum .disc { width: 32px; height: 32px; }
 .sum .disc .ing { width: 28px; height: 28px; }
+.ing { object-fit: contain; }
 .sum-name { min-width: 0; overflow-wrap: anywhere; }
 .sum b { margin-left: auto; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .now #picked { grid-template-columns: repeat(auto-fill, minmax(min(240px, 44%), 1fr)); gap: 0 16px; margin-top: 12px; padding: 8px 4px 0; border-top: 1px solid var(--line); }
