@@ -2,7 +2,14 @@
   var species = window.PP_DATA.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
   var LABEL = { blue: 'Blue', purple: 'Purple', gold: 'Gold' };
   var RANK = { blue: 1, purple: 2, gold: 3 };
-  var TITLES = { breeding: 'Breeding chart', checklist: 'My checklist' };
+  // view -> [name in the browser title, second line of the heading, subtitle]
+  var VIEWS = {
+    breeding: ['Breeding chart', 'Flower crossbreeding chart', '14 flowers, 51 hybrids and their rarity'],
+    checklist: ['My checklist', 'Flower checklist', '93 flower colors across 14 species'],
+    food: ['Food cookbook', 'Food cookbook', '153 foods in four groups'],
+    market: ['Weekly market', 'Weekly market', 'Crops in the market this week and next']
+  };
+  var store = window.PPStore, slug = window.PPUI.slug, keepStill = window.PPUI.keepStill;
   var HAVE_KEY = 'pp-flowers-have';
   var HIDE_KEY = 'pp-flowers-hide';
   var BREED_KEY = 'pp-flowers-breeding';
@@ -16,7 +23,6 @@
   var marks = {};
   marks[HAVE_KEY] = Object.create(null);
   marks[BREED_KEY] = Object.create(null);
-  var failed = {};  // key -> true while its last write failed
   var recipeById = Object.create(null); // breeding recipe id -> what the panel shows
   var panelItems = Object.create(null); // breeding recipe id -> its <li> in the panel
   var view = '';
@@ -26,7 +32,6 @@
   var checklist = $('view-checklist'), onlyMissing = $('only-missing');
   var panel = $('now'), nowList = $('now-list'), nowTitle = $('h-now'), nowEmpty = $('now-empty');
 
-  function slug(text) { return text.toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
   function rowId(sp, color) { return slug(sp) + '--' + slug(color); }
   // Parents are sorted so that reordering them in data.js keeps saved marks.
   function recipeId(sp, r) { return rowId(sp, r.color) + '--' + r.parents.map(slug).sort().join('--'); }
@@ -312,59 +317,10 @@
     onlyMissing.setAttribute('aria-pressed', String(state.hide));
   }
 
-  // null means storage can't be read; bad data counts as no marks.
-  function readSet(key) {
-    var raw;
-    try { raw = window.localStorage.getItem(key); } catch (e) { return null; }
-    var set = Object.create(null);
-    try {
-      var list = JSON.parse(raw);
-      if (Array.isArray(list)) {
-        list.forEach(function (id) { if (typeof id === 'string') set[id] = true; });
-      }
-    } catch (e) { /* ignore malformed data */ }
-    return set;
-  }
+  function reload(key) { store.reload(marks, key); }
+  function setMark(key, id, on) { store.setMark(marks, key, id, on); }
 
-  // Takes what is stored now, unless saving that key has been failing, in which
-  // case only memory is up to date.
-  function reload(key) {
-    if (!failed[key]) marks[key] = readSet(key) || marks[key];
-  }
-
-  function readHide(fallback) {
-    try { return window.localStorage.getItem(HIDE_KEY) === '1'; } catch (e) { return fallback; }
-  }
-
-  function showSaveState(unsaved) {
-    document.querySelectorAll('.unsaved').forEach(function (p) { p.hidden = !unsaved; });
-    $('saved').hidden = unsaved;
-  }
-
-  function store(key, value) {
-    try {
-      window.localStorage.setItem(key, value);
-      delete failed[key];
-    } catch (e) {
-      failed[key] = true;
-    }
-    showSaveState(Object.keys(failed).length > 0);
-  }
-
-  function setMark(key, id, on) {
-    reload(key); // so another tab's marks survive
-    if (on) marks[key][id] = true;
-    else delete marks[key][id];
-    store(key, JSON.stringify(Object.keys(marks[key])));
-  }
-
-  // Runs a redraw that may resize the panel, scrolling so that el stays put on screen.
-  function keepStill(el, redraw) {
-    var before = el.getBoundingClientRect().top;
-    redraw();
-    var moved = el.getBoundingClientRect().top - before;
-    if (moved) window.scrollBy(0, moved);
-  }
+  function readHide(fallback) { return store.read(HIDE_KEY, fallback ? '1' : '0') === '1'; }
 
   function announce(message) { $('announce').textContent = message; }
 
@@ -402,7 +358,7 @@
   function refresh() {
     reload(HAVE_KEY);
     reload(BREED_KEY);
-    if (!failed[HIDE_KEY]) state.hide = readHide(state.hide);
+    state.hide = readHide(state.hide);
     var redraw = function () { renderKeepingFocus(document.activeElement); };
     var chart = $('chart');
     // Someone reading further down the chart shouldn't see it move.
@@ -415,6 +371,8 @@
       var params = new URLSearchParams();
       if (state.q) params.set('q', state.q);
       if (state.rarity) params.set('rarity', state.rarity);
+      var clock = new URLSearchParams(location.search).get('now'); // the market view's test clock
+      if (clock) params.set('now', clock);
       var query = params.toString();
       history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
     } catch (e) { /* some browsers refuse this on file:// */ }
@@ -429,17 +387,23 @@
   }
 
   function showView() {
-    var next = location.hash === '#checklist' ? 'checklist' : 'breeding';
+    var hash = location.hash.slice(1);
+    var next = VIEWS.hasOwnProperty(hash) ? hash : 'breeding';
     var lost = view && $('view-' + view).contains(document.activeElement);
     view = next;
-    Object.keys(TITLES).forEach(function (name) {
+    Object.keys(VIEWS).forEach(function (name) {
       $('view-' + name).hidden = name !== view;
     });
     document.querySelectorAll('.views a').forEach(function (a) {
       if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
-    document.title = TITLES[view] + ' · Petit Planet flowers';
+    document.title = VIEWS[view][0] + ' · Petit Planet' + (view === 'breeding' || view === 'checklist' ? ' flowers' : '');
+    document.querySelector('h1 .what').textContent = VIEWS[view][1];
+    $('subtitle').textContent = VIEWS[view][2];
+    document.querySelectorAll('footer [data-for]').forEach(function (el) {
+      el.hidden = el.dataset.for.split(' ').indexOf(view) === -1;
+    });
     if (lost) document.querySelector('.views a[aria-current]').focus();
   }
 
@@ -451,8 +415,7 @@
   reload(HAVE_KEY);
   reload(BREED_KEY);
   state.hide = readHide(false);
-  try { window.localStorage.setItem(HAVE_KEY + '-test', '1'); window.localStorage.removeItem(HAVE_KEY + '-test'); }
-  catch (e) { showSaveState(true); }
+  store.probe();
   showView();
   renderMarks();
   applyFilters();
@@ -497,7 +460,7 @@
   });
   onlyMissing.addEventListener('click', function () {
     state.hide = !state.hide;
-    store(HIDE_KEY, state.hide ? '1' : '0');
+    store.write(HIDE_KEY, state.hide ? '1' : '0');
     renderMarks();
   });
   window.addEventListener('hashchange', showView);
