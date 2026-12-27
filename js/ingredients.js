@@ -1,4 +1,4 @@
-// Flat SVG drawings of food ingredients, in the manner of blossoms.js.
+// Flat SVG drawings of food ingredients.
 // window.ingredient(name) returns an inline <svg> string.
 (function () {
   var HALO = '#FFFAF3', LEAF = '#77AE4C', GREEN = '#4E8A3A', DEEP = '#356B27';

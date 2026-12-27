@@ -29,7 +29,7 @@ A second way to breed a colour goes in the species' `alternates`, so it doesn't 
 { color: 'Colour', parents: ['Parent A', 'Parent B'], note: 'optional note' }
 ```
 
-Adding a note marks that recipe "Unconfirmed" and lists the note under the chart's legend. A `note` on a species does the same for all its recipes. A new colour or species also needs a palette entry or drawing in `js/blossoms.js`. The chart has room for five recipes per advanced flower and three per basic one.
+Adding a note marks that recipe "Unconfirmed" and lists the note under the chart's legend. A `note` on a species does the same for all its recipes. A new colour or species also needs a picture, `img/flowers/<species slug>--<color slug>.webp` (132 x 132, transparent, pale outline included). Petunia has none: it is drawn by `js/blossoms.js`, so a new Petunia color needs a palette entry there. The chart has room for five recipes per advanced flower and three per basic one.
 
 ### Foods
 
@@ -52,6 +52,8 @@ A food's picture is `img/food/<name slug>.webp` (160 x 160, transparent). A food
 ```
 
 Times are server-local, and the close time is the last second of the week. The last entry is a list of alternative crop groups, normally just one. When the last listed week has passed, the page says new weeks need to be added.
+
+A crop's picture is `img/crops/<name slug>.webp` (208 x 208, transparent), and its name is listed in `js/market.js`. Any other crop gets its drawing from `js/ingredients.js`.
 
 ## Saved in your browser
 
@@ -92,6 +94,6 @@ The layout is inspired by u/Clean_Definition5158's cheat sheet on Reddit.
 - Two Rose Pink for Bellflower Starlace comes from a player cheat sheet; other guides call it untested.
 - Harvests before a color reverts (blue 7, purple 6, gold 5) are unofficial.
 
-Food pictures are from the [Petit Planet Wiki](https://petitplanet.wiki), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), resized. Game art belongs to its owners. The pictures are not covered by this repository's own terms.
+Flower, food and crop pictures are from the [Petit Planet Wiki](https://petitplanet.wiki), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), resized (flower pictures also outlined). Game art belongs to its owners. The pictures are not covered by this repository's own terms.
 
-Flower and ingredient drawings are illustrations, not game art. The font (Nunito) is under the SIL Open Font License; see `fonts/`.
+The Petunia and ingredient drawings are illustrations, not game art. The font (Nunito) is under the SIL Open Font License; see `fonts/`.

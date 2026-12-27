@@ -96,7 +96,9 @@ button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); 
 .gold { --disc: #D0AB57; --word: #7A5400; }
 .swatch { display: inline-block; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--disc); forced-color-adjust: none; }
 .disc { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--disc); forced-color-adjust: none; }
-.disc .blossom { width: 36px; height: 36px; }
+.disc .blossom { width: 36px; height: 36px; object-fit: contain; }
+/* Pictures are a flower head with a stem to one corner, so they run to the edge of the disc. */
+.disc img.blossom { transform: translate(2%, 2%) scale(1.1); }
 .disc.big { width: 52px; height: 52px; }
 .disc.big .blossom { width: 48px; height: 48px; }
 .word { color: var(--word, var(--soft)); font-size: .8125rem; font-weight: 700; line-height: 1.3; }
@@ -395,7 +397,7 @@ html.has-foodbar { scroll-padding-bottom: 88px; }
 .crops { display: flex; justify-content: center; gap: 16px; margin-top: 16px; }
 .crops li { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 0 1 128px; min-width: 0; }
 .crop { display: grid; place-items: center; width: 112px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; background: #F3E2D0; forced-color-adjust: none; }
-.crop .ing { width: 84%; height: 84%; }
+.crop .ing, .crop-pic { width: 84%; height: 84%; object-fit: contain; }
 .or { color: var(--soft); font-weight: 700; margin-top: 8px; }
 .left { margin-top: 24px; font-variant-numeric: tabular-nums; }
 .left time { display: block; text-wrap: balance; font-size: clamp(1.75rem, 8vw, 2.5rem); font-weight: 700; line-height: 1.2; }
