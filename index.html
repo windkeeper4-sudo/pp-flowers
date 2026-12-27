@@ -82,7 +82,10 @@
 
       <section id="view-checklist" aria-label="My checklist" hidden>
         <div class="progress-head">
-          <p class="count" id="count" aria-live="polite"></p>
+          <div class="tally">
+            <p class="count" id="count" aria-live="polite"></p>
+            <p class="total" id="total" hidden></p>
+          </div>
           <div class="bar" aria-hidden="true"><div id="bar"></div></div>
           <button type="button" id="only-missing" aria-pressed="false">Show only missing</button>
           <p class="saved" id="saved">Your marks are saved in this browser.</p>
@@ -90,6 +93,7 @@
         </div>
         <p class="all-done" id="all-done" role="status" hidden>You have every flower.</p>
         <div class="cards" id="cards"></div>
+        <p class="sr-only" id="count-announce" role="status"></p>
       </section>
 
       <section id="view-food" aria-label="Food cookbook" hidden>
@@ -153,7 +157,9 @@
           <a href="https://game-m.ru/guides/petit-planet-flower-breeding-guide/">Game-M</a>,
           <a href="https://mumu-petitplanet.com/en/planting/flowers/f5854/">MuMu</a> (for Petunia) and
           <a href="https://petitplanet.tools/flower-breeding">Petit Planet Tools</a>.</p>
-        <p>Flower drawings are illustrations, not game art. This is an unofficial fan page.</p>
+        <p>Flower pictures from the <a href="https://petitplanet.wiki">Petit Planet Wiki</a>,
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, resized and outlined. Game art belongs to its owners.</p>
+        <p>Petunia is shown as an illustration, not game art. This is an unofficial fan page.</p>
         <p>Layout inspired by u/Clean_Definition5158's cheat sheet on Reddit.</p>
       </div>
       <div data-for="food" hidden>
@@ -162,12 +168,16 @@
           <a href="https://games.gg/petit-planet/guides/petit-planet-all-food-recipes/">GAMES.GG</a>,
           <a href="https://gamertagmythras.com/blog/petit-planet/petit-planet-recipes-list">GamerTag Mythras</a> and the
           <a href="https://petitplanet.wiki/Cooking">Petit Planet Wiki</a>.</p>
-        <p>Food drawings are illustrations, not game art. This is an unofficial fan page.</p>
+        <p>Food and ingredient pictures from the <a href="https://petitplanet.wiki">Petit Planet Wiki</a>,
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, resized; ingredient pictures are also outlined or recolored. Game art belongs to its owners.</p>
+        <p>This is an unofficial fan page.</p>
       </div>
       <div data-for="market" hidden>
         <p>Schedule from the Petit Planet Wiki:
           <a href="https://petitplanet.wiki/Module:MarketCalendar/Data">Module:MarketCalendar/Data</a>.</p>
-        <p>Crop drawings are illustrations, not game art. This is an unofficial fan page.</p>
+        <p>Crop pictures from the <a href="https://petitplanet.wiki">Petit Planet Wiki</a>,
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, resized. Game art belongs to its owners.</p>
+        <p>This is an unofficial fan page.</p>
       </div>
     </footer>
   </div>

@@ -1,6 +1,9 @@
 // The weekly market view. Times in data-market.js are server-local; servers never shift for daylight saving.
 (function () {
   var store = window.PPStore;
+  // Crops with a picture in img/crops; any other name gets window.ingredient(name).
+  var PICTURES = ['Potato', 'Rice', 'Cabbage', 'Corn', 'Pineapple', 'Pepper', 'Melon', 'Wheat', 'Tomato',
+    'Strawberry', 'Carrot', 'Eggplant', 'Cucumber'];
   var SERVER_KEY = 'pp-market-server';
   var OFFSETS = { america: -5, europe: 1, asia: 8, tw: 8 };
   var HOUR = 3600000, DAY = 24 * HOUR, REVEAL = 48 * HOUR;
@@ -78,10 +81,16 @@
     return '<p class="range">' + date(a) + ' to ' + date(b) + ' <span>' + (a.y === b.y ? a.y : a.y + ' to ' + b.y) + '</span></p>';
   }
 
+  function picture(name) {
+    if (PICTURES.indexOf(name) === -1) return window.ingredient(name);
+    return '<img class="crop-pic" src="img/crops/' + window.PPUI.slug(name) +
+      '.webp" width="208" height="208" alt="" decoding="async" loading="lazy">';
+  }
+
   function crops(groups) {
     return groups.map(function (group) {
       return '<ul class="crops">' + group.map(function (name) {
-        return '<li><span class="crop" aria-hidden="true">' + window.ingredient(name) + '</span><b>' + name + '</b></li>';
+        return '<li><span class="crop" aria-hidden="true">' + picture(name) + '</span><b>' + name + '</b></li>';
       }).join('') + '</ul>';
     }).join('<p class="or">or</p>');
   }

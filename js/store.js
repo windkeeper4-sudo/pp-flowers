@@ -21,11 +21,28 @@
     return set;
   }
 
+  // id -> how many, only above 1. Same null and bad-data rules as readSet.
+  function readCounts(key) {
+    var raw;
+    try { raw = window.localStorage.getItem(key); } catch (e) { return null; }
+    var counts = Object.create(null);
+    try {
+      var data = JSON.parse(raw);
+      if (data && typeof data === 'object' && !Array.isArray(data)) {
+        Object.keys(data).forEach(function (id) {
+          var n = data[id];
+          if (Number.isInteger(n) && n > 1 && n <= 999) counts[id] = n;
+        });
+      }
+    } catch (e) { /* ignore malformed data */ }
+    return counts;
+  }
+
   // Takes what is stored now, unless saving that key has been failing, in which
   // case only memory is up to date. marks is key -> { id: true } and may hold ids
   // this version doesn't know.
-  function reload(marks, key) {
-    if (!failed[key]) marks[key] = readSet(key) || marks[key];
+  function reload(marks, key, read) {
+    if (!failed[key]) marks[key] = (read || readSet)(key) || marks[key];
   }
 
   function write(key, value) {
@@ -41,6 +58,16 @@
   window.PPStore = {
     reload: reload,
     write: write,
+    reloadCounts: function (marks, key) { reload(marks, key, readCounts); },
+    // n of 1 (or less) removes the entry.
+    setCount: function (marks, key, id, n) {
+      reload(marks, key, readCounts);
+      var next = n > 1 ? Math.min(n, 999) : undefined;
+      if (marks[key][id] === next && !failed[key]) return;
+      if (next) marks[key][id] = next;
+      else delete marks[key][id];
+      write(key, JSON.stringify(marks[key]));
+    },
     setMark: function (marks, key, id, on) {
       reload(marks, key); // so another tab's marks survive
       if (on) marks[key][id] = true;

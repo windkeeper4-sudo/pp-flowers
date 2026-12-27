@@ -4,7 +4,8 @@
 // close is the last second of the week. groups is a list of alternative crop lists (usually just one).
 // To add weeks, append rows in date order with the next id, for example:
 //   [70, '2027-04-04 06:00:00', '2027-04-11 05:59:59', [['Wheat', 'Corn', 'Melon']]]
-// A crop that isn't used by any food also needs a drawing in js/ingredients.js.
+// A new crop also needs a picture, img/crops/<name slug>.webp, listed in js/market.js. Without one it
+// shows its ingredient picture, or the Any Ingredient one if no food uses it.
 window.PP_MARKET = [
   [1, "2026-02-03 06:00:00", "2026-02-06 05:59:59", [["Potato", "Rice", "Cabbage"], ["Potato", "Corn", "Pineapple"]]],
   [2, "2026-02-06 06:00:00", "2026-02-13 05:59:59", [["Rice", "Pepper", "Pineapple"], ["Rice", "Melon", "Wheat"]]],

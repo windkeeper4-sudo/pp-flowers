@@ -60,11 +60,22 @@
     return into;
   }
 
+  // Sized by the attributes and CSS, so nothing shifts when a picture arrives.
+  function picture(food, size) {
+    var box = '" width="' + size + '" height="' + size + '"';
+    if (window.PP_FOODS_NO_PICTURE.indexOf(food.id) !== -1) {
+      return '<svg class="pic none' + box + ' viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+        '<path d="M13 43a19 19 0 0 1 38 0M7 43h50M16 50h32M32 24v-4M28 19h8" fill="none" stroke="currentColor" ' +
+        'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+    return '<img class="pic' + box + ' src="img/food/' + food.id + '.webp" alt="" loading="lazy" decoding="async">';
+  }
+
   function foodHtml(food) {
     var note = food.note === '?' ? '<span class="unconfirmed">Unconfirmed</span>'
       : food.note ? '<span class="source">' + food.note + '</span>' : '';
-    return '<div class="food-head"><p class="food-name"><b>' + food.name + '</b></p>' +
-        '<p class="food-meta"><span>' + food.appliance + '</span>' + note + '</p></div>' +
+    return '<div class="food-head">' + picture(food, 64) + '<div><p class="food-name"><b>' + food.name + '</b></p>' +
+        '<p class="food-meta"><span>' + food.appliance + '</span>' + note + '</p></div></div>' +
       '<ul class="ings" aria-label="Ingredients">' + food.parts.map(function (ing) {
         var discs = '';
         for (var i = 0; i < ing.n; i++) discs += disc(ing);
@@ -126,7 +137,7 @@
     if (!pickedItems[food.id]) {
       var li = document.createElement('li');
       li.dataset.id = food.id;
-      li.innerHTML = '<span>' + food.name + '</span><button type="button" aria-label="Remove ' + food.name + ' from ingredients">' +
+      li.innerHTML = picture(food, 28) + '<span>' + food.name + '</span><button type="button" aria-label="Remove ' + food.name + ' from ingredients">' +
         '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
       pickedItems[food.id] = li;
     }

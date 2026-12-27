@@ -13,16 +13,19 @@
   var HAVE_KEY = 'pp-flowers-have';
   var HIDE_KEY = 'pp-flowers-hide';
   var BREED_KEY = 'pp-flowers-breeding';
+  var COUNT_KEY = 'pp-flowers-counts';
+  var MAX_COUNT = 999;
   var ARROW = '<svg class="arrow" viewBox="0 0 20 16" focusable="false"><path d="M2 8h15M11 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   var state = { q: '', rarity: '', hide: false };
   var rows = [];  // breeding chart, one per species
   var tiles = []; // checklist, one per starter or hybrid
   var cards = []; // checklist, one per species
-  // Saved marks, key -> { id: true }. May hold ids this version doesn't know.
+  // Saved marks, key -> { id: true }, or { id: n } for counts. May hold ids this version doesn't know.
   var marks = {};
   marks[HAVE_KEY] = Object.create(null);
   marks[BREED_KEY] = Object.create(null);
+  marks[COUNT_KEY] = Object.create(null);
   var recipeById = Object.create(null); // breeding recipe id -> what the panel shows
   var panelItems = Object.create(null); // breeding recipe id -> its <li> in the panel
   var view = '';
@@ -124,6 +127,19 @@
     });
   }
 
+  function stepButton(step, label, path) {
+    return '<button type="button" data-step="' + step + '" aria-label="' + label + '">' +
+      '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="' + path +
+      '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>';
+  }
+
+  // Sits outside the tile's label so that using it doesn't toggle the checkbox.
+  function stepperHtml(name) {
+    return '<div class="stepper" hidden>' + stepButton(-1, 'One less ' + name, 'M3 8h10') +
+      '<input type="text" inputmode="numeric" autocomplete="off" aria-label="How many ' + name + ' you have">' +
+      stepButton(1, 'One more ' + name, 'M3 8h10M8 3v10') + '</div>';
+  }
+
   function buildCard(sp) {
     var flowers = sp.starters.map(function (s) { return { color: s, rarity: 'starter' }; })
       .concat(sp.hybrids.slice().sort(function (a, b) { return RANK[a[1]] - RANK[b[1]]; })
@@ -141,7 +157,7 @@
           disc(sp, f.color, f.rarity) + '<b>' + f.color + '</b>' +
           '<span class="meta"><span class="word ' + f.rarity + '" id="r-' + id + '">' + (LABEL[f.rarity] || 'Starter') + '</span>' +
           (f.rarity === 'starter' ? '<span id="b-' + id + '"></span>' : '<span class="ready" id="b-' + id + '"></span>') +
-        '</span></label></li>';
+        '</span></label>' + (f.rarity === 'starter' ? '' : stepperHtml(f.color + ' ' + sp.name)) + '</li>';
       }).join('') + '</ul>';
     $('cards').appendChild(section);
 
@@ -150,6 +166,11 @@
       return {
         el: items[i],
         box: items[i].querySelector('input'),
+        name: f.color + ' ' + sp.name,
+        hybrid: f.rarity !== 'starter',
+        stepper: items[i].querySelector('.stepper'),
+        field: items[i].querySelector('.stepper input'),
+        steps: items[i].querySelectorAll('.stepper button'), // less, more
         ready: items[i].querySelector('.ready'),
         id: rowId(sp.name, f.color),
         // One [parent id, parent id] pair per recipe that makes this flower.
@@ -286,7 +307,7 @@
 
   function renderMarks() {
     var have = marks[HAVE_KEY];
-    var owned = 0;
+    var owned = 0, hybrids = 0, extras = false;
     cards.forEach(function (card) {
       var mine = 0, shown = 0;
       card.tiles.forEach(function (t) {
@@ -295,6 +316,18 @@
         if (got) mine++;
         t.el.hidden = state.hide && got;
         if (!t.el.hidden) shown++;
+        if (t.hybrid) {
+          var n = countOf(t.id);
+          var lost = !got && t.stepper.contains(document.activeElement);
+          t.stepper.hidden = !got;
+          if (lost) t.box.focus();
+          // Leaves a half-typed number alone unless the count itself changed.
+          if (document.activeElement !== t.field || t.n !== n) t.field.value = n;
+          t.n = n;
+          t.steps[0].setAttribute('aria-disabled', String(n <= 1));
+          t.steps[1].setAttribute('aria-disabled', String(n >= MAX_COUNT));
+          if (got) { hybrids += n; if (n > 1) extras = true; }
+        }
         if (t.ready) {
           var breeding = !got && t.recipeIds.some(function (id) { return marks[BREED_KEY][id]; });
           var ready = t.pairs.some(function (pair) { return canBreed(t.id, pair); });
@@ -309,6 +342,8 @@
     });
     var message = 'You have ' + owned + ' of ' + tiles.length;
     if ($('count').textContent !== message) $('count').textContent = message;
+    $('total').hidden = !extras;
+    $('total').textContent = extras ? hybrids + ' hybrids in total' : '';
     $('bar').style.width = (owned / tiles.length * 100) + '%';
     $('all-done').hidden = owned < tiles.length;
     document.querySelectorAll('.key .marked').forEach(function (li) { li.hidden = !owned; });
@@ -319,6 +354,41 @@
 
   function reload(key) { store.reload(marks, key); }
   function setMark(key, id, on) { store.setMark(marks, key, id, on); }
+  function reloadCounts() { store.reloadCounts(marks, COUNT_KEY); }
+  function countOf(id) { return marks[COUNT_KEY][id] || 1; }
+  function setCount(id, n) { store.setCount(marks, COUNT_KEY, id, n); }
+
+  // A flower starts at one when first marked, and unmarking it forgets the count.
+  function setHave(id, on) {
+    reload(HAVE_KEY);
+    var had = !!marks[HAVE_KEY][id];
+    setMark(HAVE_KEY, id, on);
+    if (!on || !had) setCount(id, 1);
+  }
+
+  function tileOf(el) {
+    var li = el.closest('li');
+    return tiles.filter(function (t) { return t.el === li; })[0];
+  }
+
+  // Saves a tile's new count, unless another tab has unmarked the flower.
+  function changeCount(t, next) {
+    keepStill(t.el, function () {
+      reload(HAVE_KEY);
+      reloadCounts();
+      if (marks[HAVE_KEY][t.id]) setCount(t.id, next(countOf(t.id)));
+      renderMarks();
+    });
+  }
+
+  // Takes a typed number, clamped; anything else goes back to the saved count.
+  function commitField(field) {
+    var t = tileOf(field), text = field.value.trim();
+    if (/^\d+$/.test(text) && Number(text) !== t.n) {
+      changeCount(t, function () { return Math.max(1, Math.min(MAX_COUNT, Number(text))); });
+    }
+    field.value = countOf(t.id);
+  }
 
   function readHide(fallback) { return store.read(HIDE_KEY, fallback ? '1' : '0') === '1'; }
 
@@ -332,13 +402,22 @@
     var id = li.dataset.id, info = recipeById[id];
     var next = li.nextElementSibling;
     var got = button.className === 'got';
-    if (got) setMark(HAVE_KEY, info.resultId, true);
+    var more = 0;
+    if (got) {
+      reload(HAVE_KEY);
+      if (marks[HAVE_KEY][info.resultId]) {
+        reloadCounts();
+        setCount(info.resultId, countOf(info.resultId) + 1);
+        more = countOf(info.resultId);
+      } else setHave(info.resultId, true);
+    }
     setMark(BREED_KEY, id, false);
     renderMarks();
     var target = next && next.isConnected ? next.querySelector('.' + button.className)
       : nowList.children.length ? nowTitle : nowEmpty;
     target.focus();
-    announce(flowerName(info) + (got ? ' marked as yours and removed from Breeding now.' : ' removed from Breeding now.'));
+    announce(flowerName(info) + (more ? ': you now have ' + more + '. Removed from Breeding now.'
+      : got ? ' marked as yours and removed from Breeding now.' : ' removed from Breeding now.'));
   }
 
   function isShown(el) { return !el.closest('[hidden]'); }
@@ -358,6 +437,7 @@
   function refresh() {
     reload(HAVE_KEY);
     reload(BREED_KEY);
+    reloadCounts();
     state.hide = readHide(state.hide);
     var redraw = function () { renderKeepingFocus(document.activeElement); };
     var chart = $('chart');
@@ -414,6 +494,7 @@
   readUrl();
   reload(HAVE_KEY);
   reload(BREED_KEY);
+  reloadCounts();
   state.hide = readHide(false);
   store.probe();
   showView();
@@ -439,9 +520,28 @@
   });
   checklist.addEventListener('change', function (event) {
     var box = event.target;
-    if (box.type !== 'checkbox') return;
-    setMark(HAVE_KEY, box.dataset.id, box.checked);
-    renderKeepingFocus(box);
+    if (box.type !== 'checkbox') return commitField(box);
+    var redraw = function () {
+      setHave(box.dataset.id, box.checked);
+      renderKeepingFocus(box);
+    };
+    // With missing only, a newly marked tile disappears, so there is nothing to hold still.
+    if (state.hide) redraw();
+    else keepStill(box, redraw);
+  });
+  checklist.addEventListener('click', function (event) {
+    var button = event.target.closest('.stepper button');
+    if (!button || button.getAttribute('aria-disabled') === 'true') return;
+    var t = tileOf(button), step = Number(button.dataset.step);
+    changeCount(t, function (n) { return n + step; });
+    $('count-announce').textContent = t.name + ': ' + countOf(t.id);
+  });
+  checklist.addEventListener('focusin', function (event) {
+    if (event.target.type === 'text') event.target.select();
+  });
+  // Junk that leaves the text as it was fires no change event.
+  checklist.addEventListener('focusout', function (event) {
+    if (event.target.type === 'text') commitField(event.target);
   });
   $('chart').addEventListener('click', function (event) {
     var pick = event.target.closest('.pick');
@@ -465,7 +565,8 @@
   });
   window.addEventListener('hashchange', showView);
   window.addEventListener('storage', function (event) {
-    if (event.key === null || event.key === HAVE_KEY || event.key === BREED_KEY || event.key === HIDE_KEY) refresh();
+    if (event.key === null || event.key === HAVE_KEY || event.key === BREED_KEY ||
+        event.key === COUNT_KEY || event.key === HIDE_KEY) refresh();
   });
   window.addEventListener('pageshow', function (event) {
     if (event.persisted) refresh();
